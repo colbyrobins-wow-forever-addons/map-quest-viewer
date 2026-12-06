@@ -80,9 +80,9 @@ Images tab with these captions:
 | File | Caption |
 | --- | --- |
 | `screenshots/quest-card-in-progress.png` | Click a quest icon on the map: the card shows its objectives, progress, and rewards. |
+| `screenshots/quest-card-ready-item-reward.png` | Finished quests say "Ready to turn in", with item rewards in their quality color. |
 
-Still wanted: a quest with item rewards or a "Choose one" list, and one ready
-to turn in. Never present a mockup as an in-game screenshot.
+Still wanted, optional: a quest with a "Choose one" reward list. Never present a mockup as an in-game screenshot.
 
 ## Copy-ready upload assistant prompt
 

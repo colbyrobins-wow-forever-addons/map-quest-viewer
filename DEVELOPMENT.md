@@ -24,15 +24,19 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
-## 2026-12-06: First in-game screenshot
+## 2026-12-06: First in-game screenshots
 
 - User sent an in-game screenshot (0.1.0 through the test link): clicking the
   "Fetch 'n' Fletch" icon in Riverglades showed the card with "[38]" title,
   the 0/20 objective, objective text, 2,850 XP and 20 silver, with the map's
   quest list unchanged. This confirms the card opens and renders for a quest
-  in progress with XP and money rewards. Still unconfirmed in game: item
-  rewards and choices, item tooltips, ready-to-turn-in state, switching
-  between quests, dragging, and `/mqv`.
+  in progress with XP and money rewards.
+- A second screenshot, same map: "[40] A Hunter's Quiver" showed "Ready to
+  turn in", the finished 6/6 objective in green, 3,150 XP, and the item reward
+  "Matriarch Quiver" with its icon and green quality color. Confirms the
+  ready state and item rewards. Still unconfirmed in game: choice rewards,
+  item tooltips, dragging, and `/mqv`.
+- Saved as `release/screenshots/quest-card-ready-item-reward.png`.
 - Possible issue seen: a round map control on the map's left edge (likely
   another map addon's) draws over the card's left edge, beside the objective
   line. Not yet investigated.
