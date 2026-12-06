@@ -2,7 +2,8 @@
 
 Map Quest Viewer shows a quest card (objectives, rewards) when a quest icon on
 the world map is clicked. Features and fixes are tested in game before a
-release version is assigned. The TOC stays at `0.0.0` until the first release.
+release version is assigned. The TOC stays at the last released version
+during development.
 
 ## Development cycle
 
@@ -20,6 +21,16 @@ release version is assigned. The TOC stays at `0.0.0` until the first release.
 
 Follow the release gate in `../WOW-ADDON-PRACTICES.md`. Assign a version, tag,
 or publish only after in-game acceptance and an explicit request.
+
+## 2026-12-06: 0.1.0 release preparation
+
+- User asked to "push it and release". Recorded as release and publication
+  authorization, not in-game confirmation: no in-game results were reported
+  for the quest card or the `/mqv` change.
+- Version 0.1.0 (first release): TOC, `MapQuestViewer/CHANGELOG.md`, both
+  READMEs, `release/changelog-0.1.0.md`, and `release/UPLOAD-GUIDE.md` updated.
+  Runtime files are unchanged from `c6c7296` apart from the TOC version.
+- Publication: see the following commit's log entry once the tag workflow runs.
 
 ## 2026-12-06: Bare /mqv no longer turns the card off
 

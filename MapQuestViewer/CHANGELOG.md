@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 - 2026-12-06
 
 - Clicking a quest icon on the world map shows a quest card with objectives,
   progress, and rewards. Click other icons to switch quests. On by default;
