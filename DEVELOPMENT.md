@@ -21,6 +21,18 @@ release version is assigned. The TOC stays at `0.0.0` until the first release.
 Follow the release gate in `../WOW-ADDON-PRACTICES.md`. Assign a version, tag,
 or publish only after in-game acceptance and an explicit request.
 
+## 2026-12-06: Test session setup
+
+- Created junction
+  `C:/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/MapQuestViewer`
+  -> this repository's `MapQuestViewer/`. No folder existed there, so no backup
+  was needed. All five files read through the link match the source (SHA-256).
+- Base commit `1d638f2`; `git status --short` before this entry: clean.
+- Checklist: restart client, enable addon; left-click a quest icon on the map
+  opens its details; Shift/right-click unchanged; `/mqv off` stops it; no Lua
+  errors or blocked-action messages, including in combat after using it.
+- In-game acceptance pending. No version change.
+
 ## 2026-12-06: Initial feature
 
 - Left-clicking a Blizzard quest icon (`QuestPinTemplate`) on the world map now
@@ -36,4 +48,4 @@ or publish only after in-game acceptance and an explicit request.
 - Questie's own map icons are not handled; only Blizzard's quest pins.
 - Local checks passed 2026-12-06 via `scripts/check.ps1`: luacheck (0 warnings),
   1 Lua test suite, TOC file check. In-game verification: pending.
-- No version change; no test link created.
+- No version change.
