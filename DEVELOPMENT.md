@@ -24,9 +24,24 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-06: First in-game screenshot
+
+- User sent an in-game screenshot (0.1.0 through the test link): clicking the
+  "Fetch 'n' Fletch" icon in Riverglades showed the card with "[38]" title,
+  the 0/20 objective, objective text, 2,850 XP and 20 silver, with the map's
+  quest list unchanged. This confirms the card opens and renders for a quest
+  in progress with XP and money rewards. Still unconfirmed in game: item
+  rewards and choices, item tooltips, ready-to-turn-in state, switching
+  between quests, dragging, and `/mqv`.
+- Possible issue seen: a round map control on the map's left edge (likely
+  another map addon's) draws over the card's left edge, beside the objective
+  line. Not yet investigated.
+- Saved as `release/screenshots/quest-card-in-progress.png` for CurseForge.
+
 ## 2026-12-06: Carried forward from 0.1.0
 
-- In-game acceptance of the quest card and the `/mqv` change: pending. The
+- In-game acceptance of the quest card and the `/mqv` change: partly
+  confirmed (see the screenshot entry above); the rest pending. The
   test link from the 0.1.0 work is still in place.
 - CurseForge moderation of the first file: pending.
 - The GitHub repository is private; its source and issue links on CurseForge

@@ -74,9 +74,15 @@ or Classic Era.
 
 ## Optional screenshots
 
-Capture real in-game screenshots of the world map with the quest card open,
-ideally one quest with progress and item rewards and one ready to turn in.
-Never present a mockup as an in-game screenshot.
+Real in-game captures are in `screenshots/`. Upload them on the project's
+Images tab with these captions:
+
+| File | Caption |
+| --- | --- |
+| `screenshots/quest-card-in-progress.png` | Click a quest icon on the map: the card shows its objectives, progress, and rewards. |
+
+Still wanted: a quest with item rewards or a "Choose one" list, and one ready
+to turn in. Never present a mockup as an in-game screenshot.
 
 ## Copy-ready upload assistant prompt
 
