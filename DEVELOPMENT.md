@@ -21,6 +21,22 @@ release version is assigned. The TOC stays at `0.0.0` until the first release.
 Follow the release gate in `../WOW-ADDON-PRACTICES.md`. Assign a version, tag,
 or publish only after in-game acceptance and an explicit request.
 
+## 2026-12-06: CurseForge release flow
+
+- User approved the quest card design ("i like it") and asked for a CurseForge
+  release flow. Recorded as design approval, not in-game acceptance: no
+  in-game results were reported, so no version was assigned.
+- Added the MIT `LICENSE`, `release/UPLOAD-GUIDE.md` (one-time setup, project
+  and file fields, steps, upload prompt, announcement), and
+  `release/curseforge-description.md`. Added `release/project-icon.png`, drawn
+  by `assets/render-icon.py`, with the description and an optional image
+  prompt in `assets/icon-prompt.txt`. `.github/workflows/ci-release.yml` and
+  `.pkgmeta` were already in place.
+- Still needed before a publish: a GitHub repository and push, a CurseForge
+  project, its ID in the TOC, and the `CF_API_TOKEN` secret. Then the release
+  gate (version, `release/changelog-<version>.md`, tag).
+- No version change.
+
 ## 2026-12-06: Quest card replaces opening Blizzard's details
 
 - At the user's request (before any in-game test of the first version), a click

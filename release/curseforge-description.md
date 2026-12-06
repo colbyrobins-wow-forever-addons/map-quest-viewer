@@ -1,0 +1,41 @@
+# Map Quest Viewer
+
+See a quest's progress and rewards straight from the world map in **WoW
+Forever**. Click a quest's icon on the map and a small card shows what is
+left to do and what you will get. Click the next icon to switch quests. No
+more opening a quest's details, losing the quest list, and clicking Back.
+
+## Features
+
+- **One click per quest:** left-click a quest icon on the world map to open
+  its card. Click another icon to switch; click the same icon again, or the
+  card's X, to close it.
+- **Objectives and progress,** such as "4/8 Boar killed", updating live while
+  the card is open. Finished objectives turn green.
+- **Turn-in state:** "Ready to turn in" or "Failed" at a glance.
+- **Rewards:** XP, money, reward items, and the items you choose between, with
+  item tooltips on hover.
+- **The quest list stays put:** Blizzard's quest panel on the right of the map
+  is left alone.
+- **Movable:** drag the card anywhere; it remembers the spot.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/mqv` | Turn the card on or off |
+| `/mqv on`, `/mqv off` | Turn it on or off |
+| `/mqv reset` | Put the card back in the map's top-left corner |
+
+## Notes
+
+- Shift-, Ctrl- and Alt-clicks and right-clicks on quest icons keep their
+  normal behavior.
+- Works on Blizzard's own quest icons. Icons drawn by other addons, such as
+  Questie, are not handled.
+- Values the client keeps restricted are skipped, never guessed.
+
+## Compatibility
+
+WoW Forever beta 1.60.1, interface 16001. No other addons are required.
+Settings are saved in the `MapQuestViewerDB` saved variable.

@@ -1,0 +1,14 @@
+release/project-icon.png is drawn by assets/render-icon.py (original artwork,
+no game assets): a tri-fold parchment map with a dotted red route and a gold
+location pin, and a dark quest card with a gold header bar and a checklist
+(two green checked rows, one open), on a deep teal-to-black background.
+
+Optional prompt for an image generator, if a painted version is wanted:
+
+Create an original 1024 x 1024 square PNG project icon for a World of Warcraft
+addon named Map Quest Viewer. Show a folded parchment map with a dotted route
+leading to a gold location pin, and in front of it a small dark quest card
+with a gold border and a checklist with two green checkmarks. Deep teal to
+black background with warm rim light. Strong silhouette, clean edges, readable
+at small sizes, polished fantasy UI styling. No text, no game logos, no
+copied spell icons, no existing project artwork. Opaque background.
