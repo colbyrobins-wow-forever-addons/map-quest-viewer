@@ -1,4 +1,4 @@
--- Core decisions.
+-- Core decisions and quest data.
 local addon = {}
 assert(loadfile("MapQuestViewer/Core.lua"))("MapQuestViewer", addon)
 
@@ -10,35 +10,21 @@ assert(addon.QuestIDFromPin({ questID = 1.5 }) == nil)
 assert(addon.QuestIDFromPin(nil) == nil)
 
 local function State(overrides)
-    local s = { enabled = true, button = "LeftButton", questID = 10, modified = false,
-        inCombat = false, logShown = true, shownQuestID = nil }
+    local s = { enabled = true, button = "LeftButton", questID = 10, modified = false }
     for k, v in pairs(overrides or {}) do s[k] = v end
     return s
 end
-assert(addon.ShouldOpenDetails(State()) == true)
+assert(addon.ShouldShowCard(State()) == true)
 local noButton = State(); noButton.button = nil
-assert(addon.ShouldOpenDetails(noButton) == true, "OnMouseUp hooks may lack a button")
-assert(addon.ShouldOpenDetails(State({ enabled = false })) == false)
-assert(addon.ShouldOpenDetails(State({ button = "RightButton" })) == false)
-assert(addon.ShouldOpenDetails(State({ modified = true })) == false, "Shift-click stays Blizzard's")
-assert(addon.ShouldOpenDetails(State({ inCombat = true })) == false)
-assert(addon.ShouldOpenDetails(State({ logShown = false })) == false)
-assert(addon.ShouldOpenDetails(State({ shownQuestID = 10 })) == false, "Already open")
-assert(addon.ShouldOpenDetails(State({ shownQuestID = 11 })) == true, "Switches quests")
-assert(addon.ShouldOpenDetails(State({ questID = 0 })) == false)
+assert(addon.ShouldShowCard(noButton) == true, "OnMouseUp hooks may lack a button")
+assert(addon.ShouldShowCard(State({ enabled = false })) == false)
+assert(addon.ShouldShowCard(State({ button = "RightButton" })) == false)
+assert(addon.ShouldShowCard(State({ modified = true })) == false, "Shift-click stays Blizzard's")
+assert(addon.ShouldShowCard(State({ questID = 0 })) == false)
 
-local show, openTo = function() end, function() end
-assert(addon.DetailsOpener({ QuestMapFrame_ShowQuestDetails = show, QuestMapFrame_OpenToQuestDetails = openTo }) == show)
-assert(addon.DetailsOpener({ QuestMapFrame_OpenToQuestDetails = openTo }) == openTo)
-assert(addon.DetailsOpener({}) == nil)
-
-assert(addon.ShownDetailsQuestID({ QuestMapFrame_GetDetailQuestID = function() return 42 end }) == 42)
-assert(addon.ShownDetailsQuestID({ QuestMapFrame_GetDetailQuestID = function() return 0 end }) == nil)
-local details = { questID = 9, IsShown = function(self) return self.shown end, shown = true }
-assert(addon.ShownDetailsQuestID({ QuestMapFrame = { DetailsFrame = details } }) == 9)
-details.shown = false
-assert(addon.ShownDetailsQuestID({ QuestMapFrame = { DetailsFrame = details } }) == nil)
-assert(addon.ShownDetailsQuestID({}) == nil)
+assert(addon.FormatMoney(12345) == "1g 23s 45c")
+assert(addon.FormatMoney(500) == "5s")
+assert(addon.FormatMoney(0) == nil)
 
 assert(addon.ParseToggle("on", false) == true)
 assert(addon.ParseToggle(" OFF ", true) == false)
@@ -46,35 +32,126 @@ assert(addon.ParseToggle("", true) == false)
 assert(addon.ParseToggle("toggle", false) == true)
 assert(addon.ParseToggle("what", true) == nil)
 
--- Wiring, with a stubbed client.
-local function Frame()
-    local f = { scripts = {}, hooks = {}, events = {}, shown = true }
+-- A quest log with one quest (ID 100, log index 3).
+local secret = {}
+local function QuestEnv()
+    return {
+        issecretvalue = function(v) return v == secret end,
+        C_QuestLog = {
+            GetLogIndexForQuestID = function(id) return id == 100 and 3 or nil end,
+            GetInfo = function(i) return i == 3 and { title = "Info Title", level = 12, isComplete = nil } or nil end,
+            GetTitleForQuestID = function(id) return id == 100 and "The Boar Hunt" or nil end,
+            IsComplete = function() return false end,
+            GetQuestObjectives = function(id)
+                if id ~= 100 then return nil end
+                return {
+                    { text = "4/8 Boar killed", finished = false },
+                    { text = "Boar Tusk: 1/1", finished = true },
+                    { text = secret, finished = true },
+                }
+            end,
+        },
+        GetQuestLogQuestText = function(i) return "Long story.", i == 3 and "Kill 8 boars." or nil end,
+        GetQuestLogRewardXP = function(id) return id == 100 and 1250 or 0 end,
+        GetQuestLogRewardMoney = function(id) return id == 100 and 350 or 0 end,
+        GetNumQuestLogRewards = function(id) return id == 100 and 1 or 0 end,
+        GetQuestLogRewardInfo = function(i, id)
+            assert(i == 1 and id == 100, "Rewards are looked up by quest ID")
+            return "Hide Belt", "tex-belt", 1, 2, true, 501
+        end,
+        GetNumQuestLogChoices = function(id) return id == 100 and 2 or 0 end,
+        GetQuestLogChoiceInfo = function(i)
+            if i == 1 then return "Sword", "tex-sword", 1, 3, true, 601 end
+            return "Potion", "tex-potion", 5, 1, true, 602
+        end,
+    }
+end
+
+local q = addon.BuildQuestCard(QuestEnv(), 100)
+assert(q.title == "The Boar Hunt" and q.level == 12 and q.inLog)
+assert(not q.complete and not q.failed)
+assert(#q.objectives == 2, "Secret objective text is skipped")
+assert(q.objectives[1].text == "4/8 Boar killed" and not q.objectives[1].finished)
+assert(q.objectives[2].finished)
+assert(q.summary == "Kill 8 boars.")
+assert(q.xp == 1250 and q.money == 350)
+assert(#q.rewards == 1 and q.rewards[1].itemID == 501 and q.rewards[1].quality == 2)
+assert(#q.choices == 2 and q.choices[2].count == 5 and q.choices[2].kind == "choice")
+
+local env = QuestEnv()
+env.C_QuestLog.IsComplete = function() return true end
+env.GetQuestLogRewardXP = function() return secret end
+assert(addon.BuildQuestCard(env, 100).complete, "Completed quests say so")
+assert(addon.BuildQuestCard(env, 100).xp == 0, "Secret XP is hidden")
+env.C_QuestLog.GetInfo = function() return { isComplete = -1 } end
+assert(addon.BuildQuestCard(env, 100).failed)
+
+-- The older leaderboard form, where GetQuestObjectives is missing.
+env = QuestEnv()
+env.C_QuestLog.GetQuestObjectives = nil
+env.GetNumQuestLeaderBoards = function(i) assert(i == 3) return 1 end
+env.GetQuestLogLeaderBoard = function() return "Wolf Pelt: 2/5", "item", false end
+q = addon.BuildQuestCard(env, 100)
+assert(#q.objectives == 1 and q.objectives[1].text == "Wolf Pelt: 2/5")
+
+-- A quest not in the log, and a client missing everything.
+q = addon.BuildQuestCard(QuestEnv(), 999)
+assert(q.title == "Quest 999" and not q.inLog and #q.objectives == 0 and #q.rewards == 0)
+q = addon.BuildQuestCard({}, 7)
+assert(q.title == "Quest 7" and q.xp == 0 and q.money == 0)
+env = QuestEnv()
+env.GetQuestLogRewardMoney = function() error("broken") end
+assert(addon.BuildQuestCard(env, 100).money == 0, "A failing client call is treated as missing")
+
+-- Wiring and the card, with a stubbed client. Unknown frame methods are no-ops.
+local frames = {}
+local function Frame(kind, name)
+    local f = { kind = kind, scripts = {}, hooks = {}, events = {}, shown = true, points = {} }
     function f:RegisterEvent(e) self.events[e] = true end
     function f:UnregisterEvent(e) self.events[e] = nil end
-    function f:SetScript(name, fn) self.scripts[name] = fn end
-    function f:HasScript(name) return name == "OnClick" or name == "OnMouseUp" end
-    function f:HookScript(name, fn) self.hooks[name] = fn end
+    function f:SetScript(n, fn) self.scripts[n] = fn end
+    function f:HasScript(n) return n == "OnClick" or n == "OnMouseUp" end
+    function f:HookScript(n, fn) self.hooks[n] = fn end
     function f:IsShown() return self.shown end
     function f:IsVisible() return self.shown end
-    return f
+    function f:Show() self.shown = true if self.scripts.OnShow then self.scripts.OnShow(self) end end
+    function f:Hide() self.shown = false if self.scripts.OnHide then self.scripts.OnHide(self) end end
+    function f:SetText(t) self.text = t end
+    function f:GetStringHeight() return 12 end
+    function f:SetHeight(h) self.height = h end
+    function f:SetPoint(...) self.points[#self.points + 1] = { ... } end
+    function f:ClearAllPoints() self.points = {} end
+    function f:GetPoint() return "CENTER", nil, "CENTER", 15, -20 end
+    function f:CreateFontString() return Frame("FontString") end
+    function f:CreateTexture() return Frame("Texture") end
+    frames[#frames + 1] = f
+    if name then _G[name] = f end
+    return setmetatable(f, { __index = function() return function() end end })
 end
 
 local loader
-CreateFrame = function() loader = Frame() return loader end
+CreateFrame = function(kind, name)
+    local f = Frame(kind, name)
+    if not loader then loader = f end
+    return f
+end
+UIParent = Frame("Frame")
 local timers = {}
 C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
 local function RunTimers() local t = timers; timers = {}; for _, fn in ipairs(t) do fn() end end
-local shift, combat = false, false
+local shift = false
 IsShiftKeyDown = function() return shift end
 IsControlKeyDown = function() return false end
 IsAltKeyDown = function() return false end
-InCombatLockdown = function() return combat end
 SlashCmdList = {}
 local printed
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, text) printed = text end }
+for k, v in pairs(QuestEnv()) do _G[k] = v end
+issecretvalue = nil
 
 local pins = {}
-WorldMapFrame = Frame()
+WorldMapFrame = Frame("Frame")
+WorldMapFrame.ScrollContainer = Frame("Frame")
 function WorldMapFrame:EnumeratePinsByTemplate(template)
     local i = 0
     return function()
@@ -83,7 +160,7 @@ function WorldMapFrame:EnumeratePinsByTemplate(template)
     end
 end
 function WorldMapFrame:AcquirePin(template, questID)
-    local pin = Frame()
+    local pin = Frame("Button")
     pin.template, pin.questID = template, questID
     pins[#pins + 1] = pin
     return pin
@@ -92,17 +169,10 @@ hooksecurefunc = function(t, name, post)
     local orig = t[name]
     t[name] = function(...) local r = orig(...) post(...) return r end
 end
-QuestMapFrame = Frame()
-QuestMapFrame.DetailsFrame = Frame()
-QuestMapFrame.DetailsFrame.shown = false
-local opened = {}
-QuestMapFrame_ShowQuestDetails = function(id)
-    opened[#opened + 1] = id
-    QuestMapFrame.DetailsFrame.questID, QuestMapFrame.DetailsFrame.shown = id, true
-end
 
 local wired = {}
 assert(loadfile("MapQuestViewer/Core.lua"))("MapQuestViewer", wired)
+assert(loadfile("MapQuestViewer/Card.lua"))("MapQuestViewer", wired)
 assert(loadfile("MapQuestViewer/MapQuestViewer.lua"))("MapQuestViewer", wired)
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "SomethingElse")
 assert(loader.events.ADDON_LOADED and MapQuestViewerDB == nil, "Ignores other addons")
@@ -115,28 +185,54 @@ assert(pin.hooks.OnClick, "New quest pins get hooked")
 assert(not other.hooks.OnClick, "Other pins are left alone")
 
 pin.hooks.OnClick(pin, "LeftButton")
-assert(#opened == 0, "Waits for Blizzard's own click handling")
+assert(MapQuestViewerCard == nil, "Waits for Blizzard's own click handling")
 RunTimers()
-assert(opened[1] == 100, "Click opens the quest's details")
+local card = MapQuestViewerCard
+assert(card and card.shown and card.questID == 100, "Click shows the quest card")
+assert(card.points[1][2] == WorldMapFrame.ScrollContainer, "Card starts in the map's corner")
+assert(card.events.QUEST_LOG_UPDATE, "Card follows quest progress while open")
+
+local function CardTexts()
+    local all = {}
+    for _, fs in ipairs(card.lines) do if fs.shown then all[#all + 1] = fs.text end end
+    for _, b in ipairs(card.items) do if b.shown then all[#all + 1] = b.text.text end end
+    return table.concat(all, "\n")
+end
+local shown = CardTexts()
+for _, want in ipairs({ "[12] The Boar Hunt", "- 4/8 Boar killed", "Kill 8 boars.", "Rewards",
+    "1250 XP", "3s 50c", "Hide Belt", "Choose one:", "Sword", "Potion x5" }) do
+    assert(shown:find(want, 1, true), "Card shows " .. want .. "\n" .. shown)
+end
+assert(card.items[1].itemID == 501, "Item rows carry the item for their tooltip")
+
+local pin2 = WorldMapFrame:AcquirePin("QuestPinTemplate", 999)
+pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
+assert(card.shown and card.questID == 999, "Clicking another quest switches the card")
+shown = CardTexts()
+assert(shown:find("Not in your quest log.", 1, true) and not shown:find("Rewards", 1, true),
+    "Old lines are cleared when switching\n" .. shown)
+for _, b in ipairs(card.items) do assert(not b.shown, "Old reward rows are hidden") end
+
+pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
+assert(not card.shown and not card.events.QUEST_LOG_UPDATE, "Clicking the shown quest again closes it")
+
+shift = true; pin.hooks.OnClick(pin, "LeftButton"); RunTimers(); shift = false
+assert(not card.shown, "Shift-click is left to Blizzard")
+pin.hooks.OnClick(pin, "RightButton"); RunTimers()
+assert(not card.shown, "Right-click is left to Blizzard")
+
+card.scripts.OnDragStop(card)
+assert(MapQuestViewerDB.position.x == 15 and MapQuestViewerDB.position.point == "CENTER", "Dragging saves the spot")
+SlashCmdList.MAPQUESTVIEWER("reset")
+assert(MapQuestViewerDB.position == nil and card.points[1][2] == WorldMapFrame.ScrollContainer)
 
 pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
-assert(#opened == 1, "Already showing that quest")
-
-local pin2 = WorldMapFrame:AcquirePin("QuestPinTemplate", 200)
-shift = true; pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers(); shift = false
-assert(#opened == 1, "Shift-click is left to Blizzard")
-combat = true; pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers(); combat = false
-assert(#opened == 1, "Nothing in combat")
-QuestMapFrame.shown = false; pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers(); QuestMapFrame.shown = true
-assert(#opened == 1, "Nothing with the quest panel hidden")
-
+assert(card.shown)
 SlashCmdList.MAPQUESTVIEWER("off")
-assert(MapQuestViewerDB.enabled == false and printed:find("off"))
-pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
-assert(#opened == 1, "Disabled by /mqv off")
+assert(MapQuestViewerDB.enabled == false and printed:find("off") and not card.shown, "Off hides the card")
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(not card.shown, "Disabled by /mqv off")
 SlashCmdList.MAPQUESTVIEWER("")
 assert(MapQuestViewerDB.enabled == true)
-pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
-assert(opened[2] == 200, "Switches to the clicked quest")
 
 print("map_quest_viewer tests passed")

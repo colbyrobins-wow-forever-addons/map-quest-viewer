@@ -1,17 +1,24 @@
 # Map Quest Viewer
 
-Open the world map and left-click a quest's icon: the quest's details open in
-the quest panel on the right of the map. No second click on the panel's list.
+Open the world map and left-click a quest's icon: a small card shows that
+quest's objectives and progress, whether it is ready to turn in, and its
+rewards (XP, money, items, and item choices). Click another icon to switch
+quests. Blizzard's quest list on the right stays as it is.
+
+- Objectives update live while the card is open, and turn green when done.
+- Hover a reward to see its item tooltip.
+- Click the same icon again, or the card's X, to close it.
+- Drag the card to move it; it remembers the spot.
 
 ## Commands
 
 - `/mqv` or `/mqv toggle`: turn it on or off
 - `/mqv on`, `/mqv off`
+- `/mqv reset`: put the card back in the map's top-left corner
 
 ## Notes
 
 - Shift-, Ctrl- and Alt-clicks and right-clicks keep their normal behavior.
-- Does nothing in combat, or while the map's quest panel is hidden.
 - Works on Blizzard's quest icons. Questie's icons are not handled.
 
 ## Install

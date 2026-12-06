@@ -1,9 +1,35 @@
--- Decisions for Map Quest Viewer, kept apart from frame wiring so they can be
--- tested without the client.
+-- Decisions and quest data for Map Quest Viewer, kept apart from frames so they
+-- can be tested without the client. Client functions come in through `env`
+-- (the global table in game, a stub in tests).
 local _, addon = ...
 
 local function ValidQuestID(id)
     return type(id) == "number" and id > 0 and id == math.floor(id) and id or nil
+end
+
+-- Calls fn if it exists; returns its results, or nothing if it errors.
+local function Call(fn, ...)
+    if type(fn) ~= "function" then return nil end
+    return (function(ok, ...)
+        if ok then return ... end
+        return nil
+    end)(pcall(fn, ...))
+end
+
+-- Forever can hand addons "secret" values that must not be read; treat them as missing.
+local function Clean(env, value)
+    if value ~= nil and type(env.issecretvalue) == "function" and env.issecretvalue(value) then return nil end
+    return value
+end
+
+local function Text(env, value)
+    value = Clean(env, value)
+    return type(value) == "string" and value ~= "" and value or nil
+end
+
+local function Count(env, value)
+    value = Clean(env, value)
+    return type(value) == "number" and value > 0 and value or 0
 end
 
 -- A Blizzard quest pin's quest ID: through its getter, or the field on a client
@@ -18,50 +44,100 @@ function addon.QuestIDFromPin(pin)
     return ValidQuestID(id) or ValidQuestID(pin.questID)
 end
 
--- Whether a click on a map quest pin should open that quest's details.
--- state: enabled, button, questID, modified (Shift, Ctrl or Alt held),
--- inCombat, logShown (the map's quest panel is visible), shownQuestID (the
--- quest whose details are already open, if any).
-function addon.ShouldOpenDetails(state)
+-- Whether a click on a map quest pin should show the quest card.
+-- state: enabled, button, modified (Shift, Ctrl or Alt held), questID.
+function addon.ShouldShowCard(state)
     if not state.enabled then return false end
     if state.button ~= nil and state.button ~= "LeftButton" then return false end
     -- Modified clicks are Blizzard's: Shift untracks, Ctrl/Alt and chat links.
     if state.modified then return false end
-    if not ValidQuestID(state.questID) then return false end
-    -- Opening the panel from addon code in combat can block Blizzard's map pins.
-    if state.inCombat then return false end
-    if not state.logShown then return false end
-    return state.shownQuestID ~= state.questID
+    return ValidQuestID(state.questID) ~= nil
 end
 
--- The client function that shows a quest's details in the map's quest panel.
--- ShowQuestDetails keeps the open map; OpenToQuestDetails reopens it, so it is
--- only the fallback.
-function addon.DetailsOpener(env)
-    if type(env.QuestMapFrame_ShowQuestDetails) == "function" then
-        return env.QuestMapFrame_ShowQuestDetails
+local function Items(env, questID, countFn, infoFn, kind)
+    local list = {}
+    local n = Count(env, Call(countFn, questID))
+    for i = 1, n do
+        local name, texture, count, quality, _, itemID = Call(infoFn, i, questID)
+        name = Text(env, name)
+        if name then
+            list[#list + 1] = {
+                kind = kind,
+                index = i,
+                name = name,
+                texture = Clean(env, texture),
+                count = Count(env, count),
+                quality = Clean(env, quality),
+                itemID = ValidQuestID(Clean(env, itemID)),
+            }
+        end
     end
-    if type(env.QuestMapFrame_OpenToQuestDetails) == "function" then
-        return env.QuestMapFrame_OpenToQuestDetails
-    end
-    return nil
+    return list
 end
 
--- The quest whose details the map's quest panel shows now, or nil.
-function addon.ShownDetailsQuestID(env)
-    if type(env.QuestMapFrame_GetDetailQuestID) == "function" then
-        local ok, id = pcall(env.QuestMapFrame_GetDetailQuestID)
-        if ok then return ValidQuestID(id) end
+-- Everything the quest card shows, gathered from the client's quest log.
+function addon.BuildQuestCard(env, questID)
+    local log = type(env.C_QuestLog) == "table" and env.C_QuestLog or {}
+    local card = { questID = questID, objectives = {} }
+
+    local logIndex = ValidQuestID(Clean(env, Call(log.GetLogIndexForQuestID, questID)))
+    card.inLog = logIndex ~= nil
+    local info = logIndex and Call(log.GetInfo, logIndex)
+    info = type(info) == "table" and info or {}
+
+    card.title = Text(env, Call(log.GetTitleForQuestID, questID)) or Text(env, info.title)
+        or ("Quest " .. questID)
+    local level = Clean(env, info.level)
+    card.level = type(level) == "number" and level > 0 and level or nil
+
+    local isComplete = Clean(env, info.isComplete)
+    card.complete = Clean(env, Call(log.IsComplete, questID)) == true or isComplete == true or isComplete == 1
+    card.failed = isComplete == -1 or Clean(env, Call(log.IsFailed, questID)) == true
+
+    local objectives = Call(log.GetQuestObjectives, questID)
+    if type(objectives) == "table" then
+        for _, o in ipairs(objectives) do
+            local text = type(o) == "table" and Text(env, o.text)
+            if text then
+                card.objectives[#card.objectives + 1] = { text = text, finished = Clean(env, o.finished) == true }
+            end
+        end
+    elseif logIndex then
+        -- Older form: the log's leaderboard lines.
+        for i = 1, Count(env, Call(env.GetNumQuestLeaderBoards, logIndex)) do
+            local text, _, finished = Call(env.GetQuestLogLeaderBoard, i, logIndex)
+            text = Text(env, text)
+            if text then
+                card.objectives[#card.objectives + 1] = { text = text, finished = Clean(env, finished) and true or false }
+            end
+        end
     end
-    local log = env.QuestMapFrame
-    local details = type(log) == "table" and log.DetailsFrame
-    if type(details) == "table" and details.IsShown and details:IsShown() then
-        return ValidQuestID(details.questID)
+
+    if logIndex then
+        local _, summary = Call(env.GetQuestLogQuestText, logIndex)
+        card.summary = Text(env, summary)
     end
-    return nil
+
+    card.xp = Count(env, Call(env.GetQuestLogRewardXP, questID))
+    card.money = Count(env, Call(env.GetQuestLogRewardMoney, questID))
+    card.rewards = Items(env, questID, env.GetNumQuestLogRewards, env.GetQuestLogRewardInfo, "reward")
+    card.choices = Items(env, questID, env.GetNumQuestLogChoices, env.GetQuestLogChoiceInfo, "choice")
+    return card
 end
 
--- Slash command argument -> new enabled value, or nil to just report.
+-- Copper as "1g 2s 3c", for a client without GetCoinTextureString.
+function addon.FormatMoney(copper)
+    copper = math.floor(tonumber(copper) or 0)
+    if copper <= 0 then return nil end
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    local parts = {}
+    if g > 0 then parts[#parts + 1] = g .. "g" end
+    if s > 0 then parts[#parts + 1] = s .. "s" end
+    if c > 0 then parts[#parts + 1] = c .. "c" end
+    return table.concat(parts, " ")
+end
+
+-- Slash command argument -> new enabled value, or nil when it is not on/off/toggle.
 function addon.ParseToggle(arg, current)
     arg = type(arg) == "string" and arg:lower():match("^%s*(.-)%s*$") or ""
     if arg == "on" then return true end

@@ -1,7 +1,7 @@
 # Development and release workflow
 
-Map Quest Viewer opens a quest's details in the world map's quest panel when its
-icon on the map is clicked. Features and fixes are tested in game before a
+Map Quest Viewer shows a quest card (objectives, rewards) when a quest icon on
+the world map is clicked. Features and fixes are tested in game before a
 release version is assigned. The TOC stays at `0.0.0` until the first release.
 
 ## Development cycle
@@ -20,6 +20,26 @@ release version is assigned. The TOC stays at `0.0.0` until the first release.
 
 Follow the release gate in `../WOW-ADDON-PRACTICES.md`. Assign a version, tag,
 or publish only after in-game acceptance and an explicit request.
+
+## 2026-12-06: Quest card replaces opening Blizzard's details
+
+- At the user's request (before any in-game test of the first version), a click
+  no longer opens Blizzard's quest details, which hid the quest list and needed
+  Back. It shows the addon's own card instead: title and level, ready/failed
+  state, objectives (live, green when done), the log's short objective text,
+  XP, money, reward items and choices with item tooltips. Clicking another
+  icon switches quests; the same icon or X closes it. The card is draggable
+  (saved); `/mqv reset` restores the default spot.
+- The addon no longer calls any `QuestMapFrame` function, so the earlier taint
+  concern about opening Blizzard's panel from addon code no longer applies, and
+  the card also works in combat.
+- Reward and objective calls (`GetQuestLogRewardInfo(i, questID)`,
+  `C_QuestLog.GetQuestObjectives`, and so on) follow how ForeverDungeonJournal
+  calls them on this client. Secret values are skipped. Unverified in game.
+- Added `Card.lua` to the TOC: restart the client (not just `/reload`).
+- Local checks passed via `scripts/check.ps1`: luacheck (0 warnings, 3 files),
+  1 Lua test suite, TOC file check; `git diff --check` clean.
+- In-game acceptance pending. No version change.
 
 ## 2026-12-06: Test session setup
 

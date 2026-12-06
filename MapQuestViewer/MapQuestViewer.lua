@@ -1,9 +1,11 @@
--- Map Quest Viewer: clicking a quest's icon on the world map also opens that
--- quest's details in the map's quest panel.
+-- Map Quest Viewer: clicking a quest's icon on the world map shows a card with
+-- that quest's objectives and rewards. Click other icons to switch quests.
+-- Blizzard's quest panel is left alone.
 local addonName, addon = ...
 
 local PIN_TEMPLATE = "QuestPinTemplate"
 local hookedPins = setmetatable({}, { __mode = "k" })
+local card
 
 local function Enabled()
     return not (MapQuestViewerDB and MapQuestViewerDB.enabled == false)
@@ -13,33 +15,49 @@ local function Print(text)
     DEFAULT_CHAT_FRAME:AddMessage("|cffe6b85cMap Quest Viewer|r: " .. text)
 end
 
-local function LogShown()
-    return QuestMapFrame ~= nil and QuestMapFrame:IsVisible() and true or false
+local function PlaceCard()
+    card:ClearAllPoints()
+    local saved = MapQuestViewerDB and MapQuestViewerDB.position
+    if type(saved) == "table" and saved.point then
+        card:SetPoint(saved.point, UIParent, saved.relativePoint or saved.point, saved.x or 0, saved.y or 0)
+    else
+        -- The map's top-left corner, clear of Blizzard's quest panel on the right.
+        card:SetPoint("TOPLEFT", WorldMapFrame.ScrollContainer or WorldMapFrame, "TOPLEFT", 10, -10)
+    end
 end
 
-local function OpenDetails(questID, button, modified)
-    local state = {
-        enabled = Enabled(),
-        button = button,
-        questID = questID,
-        modified = modified,
-        inCombat = InCombatLockdown(),
-        logShown = LogShown(),
-        shownQuestID = addon.ShownDetailsQuestID(_G),
-    }
-    if not addon.ShouldOpenDetails(state) then return end
-    -- The pin's own click (focusing the quest) may have just changed the map.
+function addon.SaveCardPosition(frame)
+    local point, _, relativePoint, x, y = frame:GetPoint(1)
+    MapQuestViewerDB.position = { point = point, relativePoint = relativePoint, x = x, y = y }
+end
+
+local function Card()
+    if not card then
+        card = addon.CreateCard(WorldMapFrame)
+        PlaceCard()
+    end
+    return card
+end
+
+local function ShowQuest(questID, button, modified)
+    local state = { enabled = Enabled(), button = button, modified = modified, questID = questID }
+    if not addon.ShouldShowCard(state) then return end
     if not WorldMapFrame:IsShown() then return end
-    local open = addon.DetailsOpener(_G)
-    if open then open(questID) end
+    local c = Card()
+    -- Clicking the quest already shown closes the card.
+    if c:IsShown() and c.questID == questID then
+        c:Hide()
+    else
+        c:ShowQuest(questID)
+    end
 end
 
 local function OnPinClick(pin, button)
     local questID = addon.QuestIDFromPin(pin)
     if not questID then return end
     local modified = IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown()
-    -- Let Blizzard finish handling its own click first.
-    C_Timer.After(0, function() OpenDetails(questID, button, modified) end)
+    -- Let Blizzard finish handling its own click (focusing the quest) first.
+    C_Timer.After(0, function() ShowQuest(questID, button, modified) end)
 end
 
 local function HookPins(map)
@@ -70,11 +88,18 @@ end)
 SLASH_MAPQUESTVIEWER1 = "/mqv"
 SlashCmdList.MAPQUESTVIEWER = function(msg)
     MapQuestViewerDB = MapQuestViewerDB or {}
+    if type(msg) == "string" and msg:lower():match("^%s*reset%s*$") then
+        MapQuestViewerDB.position = nil
+        if card then PlaceCard() end
+        Print("card position reset.")
+        return
+    end
     local value = addon.ParseToggle(msg, Enabled())
     if value == nil then
-        Print("/mqv on | off | toggle")
+        Print("/mqv on | off | toggle | reset")
         return
     end
     MapQuestViewerDB.enabled = value
-    Print(value and "on: clicking a map quest icon opens its details." or "off.")
+    if not value and card then card:Hide() end
+    Print(value and "on: click a quest icon on the map to see its objectives and rewards." or "off.")
 end
