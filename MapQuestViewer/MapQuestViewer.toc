@@ -3,6 +3,7 @@
 ## Notes: Click a quest icon on the world map to see its objectives and rewards in a quick card; click other icons to switch. /mqv
 ## Author: Colby
 ## Version: 0.0.0
+## X-Curse-Project-ID: 1856733
 ## SavedVariables: MapQuestViewerDB
 
 Core.lua

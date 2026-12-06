@@ -22,7 +22,7 @@ description, logo, and other project fields are updated by hand.
    `colbyrobins-wow-forever-addons/map-quest-viewer` and push `main` (done 2026-12-06).
 2. Create the CurseForge project with the project fields below.
 3. Copy the project ID from the project page (About This Project) into
-   `MapQuestViewer/MapQuestViewer.toc` as `## X-Curse-Project-ID: <id>`.
+   `MapQuestViewer/MapQuestViewer.toc` as `## X-Curse-Project-ID: <id>` (done: 1856733).
 4. Create a CurseForge API token (CurseForge → API Tokens) and save it as the
    `CF_API_TOKEN` secret on the GitHub repository.
 
@@ -31,7 +31,7 @@ description, logo, and other project fields are updated by hand.
 | Field | Value |
 | --- | --- |
 | Game | World of Warcraft |
-| CurseForge project ID | Not created yet (goes in the TOC as `## X-Curse-Project-ID`) |
+| CurseForge project ID | 1856733 (in the TOC as `## X-Curse-Project-ID`) |
 | Name | Map Quest Viewer |
 | Suggested slug | map-quest-viewer |
 | Summary | Click a quest icon on the world map to see its objectives, progress, and rewards in a quick card. Click the next icon to switch. |
