@@ -27,8 +27,8 @@ or publish only after in-game acceptance and an explicit request.
   https://github.com/colbyrobins-wow-forever-addons/map-quest-viewer (private
   at the time); CI switched from `master` to `main`, first CI run passed.
 - CurseForge project created by the user: ID 1856733, now in the TOC as
-  `## X-Curse-Project-ID`. `CF_API_TOKEN` repository secret: set by the user,
-  not yet confirmed. No file uploaded; no version change.
+  `## X-Curse-Project-ID`. `CF_API_TOKEN` repository secret: not set yet (`gh secret list`
+  was empty). No file uploaded; no version change.
 
 ## 2026-12-06: CurseForge release flow
 
