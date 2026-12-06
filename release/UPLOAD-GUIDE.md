@@ -19,7 +19,7 @@ description, logo, and other project fields are updated by hand.
 ## One-time setup
 
 1. Create the GitHub repository
-   `colbyrobins-wow-forever-addons/map-quest-viewer` and push `master`.
+   `colbyrobins-wow-forever-addons/map-quest-viewer` and push `main` (done 2026-12-06).
 2. Create the CurseForge project with the project fields below.
 3. Copy the project ID from the project page (About This Project) into
    `MapQuestViewer/MapQuestViewer.toc` as `## X-Curse-Project-ID: <id>`.
