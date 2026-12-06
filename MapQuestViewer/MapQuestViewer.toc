@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Map Quest Viewer
+## Notes: Click a quest icon on the world map to open that quest's details in the map's quest panel. /mqv
+## Author: Colby
+## Version: 0.0.0
+## SavedVariables: MapQuestViewerDB
+
+Core.lua
+MapQuestViewer.lua
