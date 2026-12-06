@@ -137,11 +137,12 @@ function addon.FormatMoney(copper)
     return table.concat(parts, " ")
 end
 
--- Slash command argument -> new enabled value, or nil when it is not on/off/toggle.
+-- Slash command argument -> new enabled value, or nil (bare /mqv or anything else:
+-- report status instead of changing it, so typing /mqv never turns it off).
 function addon.ParseToggle(arg, current)
     arg = type(arg) == "string" and arg:lower():match("^%s*(.-)%s*$") or ""
     if arg == "on" then return true end
     if arg == "off" then return false end
-    if arg == "" or arg == "toggle" then return not current end
+    if arg == "toggle" then return not current end
     return nil
 end

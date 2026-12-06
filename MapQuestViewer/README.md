@@ -12,8 +12,9 @@ quests. Blizzard's quest list on the right stays as it is.
 
 ## Commands
 
-- `/mqv` or `/mqv toggle`: turn it on or off
-- `/mqv on`, `/mqv off`
+- `/mqv`: show whether it is on, and the commands
+- `/mqv toggle`: turn it on or off
+- `/mqv on`, `/mqv off` (on by default)
 - `/mqv reset`: put the card back in the map's top-left corner
 
 ## Notes

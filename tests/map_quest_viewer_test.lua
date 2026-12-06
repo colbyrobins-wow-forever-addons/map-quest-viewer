@@ -28,7 +28,8 @@ assert(addon.FormatMoney(0) == nil)
 
 assert(addon.ParseToggle("on", false) == true)
 assert(addon.ParseToggle(" OFF ", true) == false)
-assert(addon.ParseToggle("", true) == false)
+assert(addon.ParseToggle("", true) == nil, "Bare /mqv reports, never turns it off")
+assert(addon.ParseToggle(nil, false) == nil)
 assert(addon.ParseToggle("toggle", false) == true)
 assert(addon.ParseToggle("what", true) == nil)
 
@@ -233,6 +234,8 @@ assert(MapQuestViewerDB.enabled == false and printed:find("off") and not card.sh
 pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
 assert(not card.shown, "Disabled by /mqv off")
 SlashCmdList.MAPQUESTVIEWER("")
+assert(MapQuestViewerDB.enabled == false and printed:find("off. Commands"), "Bare /mqv only reports")
+SlashCmdList.MAPQUESTVIEWER("on")
 assert(MapQuestViewerDB.enabled == true)
 
 print("map_quest_viewer tests passed")

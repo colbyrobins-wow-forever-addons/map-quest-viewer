@@ -96,7 +96,7 @@ SlashCmdList.MAPQUESTVIEWER = function(msg)
     end
     local value = addon.ParseToggle(msg, Enabled())
     if value == nil then
-        Print("/mqv on | off | toggle | reset")
+        Print((Enabled() and "on" or "off") .. ". Commands: /mqv on | off | toggle | reset")
         return
     end
     MapQuestViewerDB.enabled = value

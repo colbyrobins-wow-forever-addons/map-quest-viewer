@@ -23,8 +23,9 @@ more opening a quest's details, losing the quest list, and clicking Back.
 
 | Command | What it does |
 | --- | --- |
-| `/mqv` | Turn the card on or off |
-| `/mqv on`, `/mqv off` | Turn it on or off |
+| `/mqv` | Show whether the card is on, and the commands |
+| `/mqv toggle` | Turn the card on or off |
+| `/mqv on`, `/mqv off` | Turn it on or off (on by default) |
 | `/mqv reset` | Put the card back in the map's top-left corner |
 
 ## Notes

@@ -21,6 +21,14 @@ release version is assigned. The TOC stays at `0.0.0` until the first release.
 Follow the release gate in `../WOW-ADDON-PRACTICES.md`. Assign a version, tag,
 or publish only after in-game acceptance and an explicit request.
 
+## 2026-12-06: Bare /mqv no longer turns the card off
+
+- User asked for the card to be on by default. It already was (fresh saved
+  variables count as on; the user's file had `enabled = true`), but a bare
+  `/mqv` toggled it, so typing it to switch the card on could switch it off.
+  Bare `/mqv` now only reports on/off and the commands; `/mqv on|off|toggle`
+  change it. Tests updated; local checks passed. In-game: pending.
+
 ## 2026-12-06: GitHub and CurseForge project setup
 
 - Pushed `main` to
