@@ -83,6 +83,13 @@ loader:SetScript("OnEvent", function(self, _, name)
         if template == PIN_TEMPLATE then HookPins(map) end
     end)
     HookPins(WorldMapFrame)
+    -- Closing the map clears the card, so reopening it starts with no quest picked.
+    WorldMapFrame:HookScript("OnHide", function()
+        if card then
+            card:Hide()
+            card.questID = nil
+        end
+    end)
 end)
 
 SLASH_MAPQUESTVIEWER1 = "/mqv"

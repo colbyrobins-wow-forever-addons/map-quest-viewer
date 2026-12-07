@@ -217,6 +217,16 @@ for _, b in ipairs(card.items) do assert(not b.shown, "Old reward rows are hidde
 pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
 assert(not card.shown and not card.events.QUEST_LOG_UPDATE, "Clicking the shown quest again closes it")
 
+-- Closing the map clears the card; reopening starts with nothing picked.
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(card.shown and card.questID == 100)
+WorldMapFrame.hooks.OnHide(WorldMapFrame)
+assert(not card.shown and rawget(card, "questID") == nil, "Closing the map clears the card")
+assert(not card.events.QUEST_LOG_UPDATE, "A cleared card stops following the quest log")
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(card.shown and card.questID == 100, "The same quest opens again after the map is reopened")
+card:Hide()
+
 shift = true; pin.hooks.OnClick(pin, "LeftButton"); RunTimers(); shift = false
 assert(not card.shown, "Shift-click is left to Blizzard")
 pin.hooks.OnClick(pin, "RightButton"); RunTimers()

@@ -24,6 +24,17 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-06: Closing the map clears the card
+
+- User asked that closing the map "clicks off" the current quest. Before, the
+  card stayed marked as shown while the map was closed (its parent hid it), so
+  reopening the map brought back the last quest's card. Now the map's OnHide
+  hides the card and clears its quest; the next click opens fresh.
+- Blizzard's own focus on the quest (super-tracking, the route line) is left
+  as is.
+- Regression test added; local checks passed. In-game: pending (`/reload`).
+- No version change (TOC stays 0.1.0).
+
 ## 2026-12-06: First in-game screenshots
 
 - User sent an in-game screenshot (0.1.0 through the test link): clicking the
