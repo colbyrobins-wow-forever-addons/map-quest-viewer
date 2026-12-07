@@ -3,6 +3,47 @@
 Log entries from published releases, moved here unchanged from
 `DEVELOPMENT.md` when each release is published. Newest first.
 
+## 2026-12-06: 0.1.1 release preparation
+
+- User reported the close-map fix tested and asked to publish a new version.
+  Patch release 0.1.1: TOC, `MapQuestViewer/CHANGELOG.md`, both READMEs,
+  `release/changelog-0.1.1.md`, and `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `5f1414f`, the build the user tested.
+- Published 2026-12-06: tag `v0.1.1` pushed on request. Workflow run
+  47728932442 passed (check, release) and uploaded
+  `MapQuestViewer-v0.1.1-forever.zip` to CurseForge project 1856733 as
+  1.60.1, type Release. The ZIP holds only `MapQuestViewer/`, and its six
+  files match the tag apart from packager CRLF line endings.
+
+## 2026-12-06: Closing the map clears the card
+
+- User asked that closing the map "clicks off" the current quest. Before, the
+  card stayed marked as shown while the map was closed (its parent hid it), so
+  reopening the map brought back the last quest's card. Now the map's OnHide
+  hides the card and clears its quest; the next click opens fresh.
+- Blizzard's own focus on the quest (super-tracking, the route line) is left
+  as is.
+- Regression test added; local checks passed. In-game: tested and accepted by
+  the user, who then asked to publish a new version.
+
+## 2026-12-06: First in-game screenshots
+
+- User sent an in-game screenshot (0.1.0 through the test link): clicking the
+  "Fetch 'n' Fletch" icon in Riverglades showed the card with "[38]" title,
+  the 0/20 objective, objective text, 2,850 XP and 20 silver, with the map's
+  quest list unchanged. This confirms the card opens and renders for a quest
+  in progress with XP and money rewards.
+- A second screenshot, same map: "[40] A Hunter's Quiver" showed "Ready to
+  turn in", the finished 6/6 objective in green, 3,150 XP, and the item reward
+  "Matriarch Quiver" with its icon and green quality color. Confirms the
+  ready state and item rewards. Still unconfirmed in game: choice rewards,
+  item tooltips, dragging, and `/mqv`.
+- Saved as `release/screenshots/quest-card-ready-item-reward.png`.
+- Possible issue seen: a round map control on the map's left edge (likely
+  another map addon's) draws over the card's left edge, beside the objective
+  line. Not yet investigated.
+- Saved as `release/screenshots/quest-card-in-progress.png` for CurseForge.
+
 ## 2026-12-06: 0.1.0 release preparation
 
 - User asked to "push it and release". Recorded as release and publication
