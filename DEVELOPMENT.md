@@ -24,6 +24,14 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-06: 0.1.1 release preparation
+
+- User reported the close-map fix tested and asked to publish a new version.
+  Patch release 0.1.1: TOC, `MapQuestViewer/CHANGELOG.md`, both READMEs,
+  `release/changelog-0.1.1.md`, and `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `5f1414f`, the build the user tested.
+- Publication: recorded below once the tag workflow runs.
+
 ## 2026-12-06: Closing the map clears the card
 
 - User asked that closing the map "clicks off" the current quest. Before, the
@@ -32,8 +40,8 @@ Earlier entries are in `docs/development-history.md`.
   hides the card and clears its quest; the next click opens fresh.
 - Blizzard's own focus on the quest (super-tracking, the route line) is left
   as is.
-- Regression test added; local checks passed. In-game: pending (`/reload`).
-- No version change (TOC stays 0.1.0).
+- Regression test added; local checks passed. In-game: tested and accepted by
+  the user, who then asked to publish a new version.
 
 ## 2026-12-06: First in-game screenshots
 

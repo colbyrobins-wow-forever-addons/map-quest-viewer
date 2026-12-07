@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 - 2026-12-06
 
 - Closing the world map now closes the quest card, so the map reopens with no
   quest picked.

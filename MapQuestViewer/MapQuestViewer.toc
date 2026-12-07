@@ -2,7 +2,7 @@
 ## Title: Map Quest Viewer
 ## Notes: Click a quest icon on the world map to see its objectives and rewards in a quick card; click other icons to switch. /mqv
 ## Author: Colby
-## Version: 0.1.0
+## Version: 0.1.1
 ## X-Curse-Project-ID: 1856733
 ## SavedVariables: MapQuestViewerDB
 
