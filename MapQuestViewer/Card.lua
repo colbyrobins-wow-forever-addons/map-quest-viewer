@@ -143,6 +143,27 @@ local function Render(card, model)
     card:SetHeight(-y + PAD)
 end
 
+local TOOLTIP_FORMAT = {
+    number = Number,
+    money = Money,
+    icon = function(texture) return "|T" .. texture .. ":14:14|t" end,
+}
+
+-- Adds a quest's XP, money and item rewards to a tooltip already shown for it.
+-- Returns true if anything was added.
+function addon.AddRewardsToTooltip(tooltip, questID)
+    local lines = addon.RewardTooltipLines(addon.BuildQuestCard(_G, questID), TOOLTIP_FORMAT)
+    if #lines == 0 then return false end
+    tooltip:AddLine(" ")
+    for _, line in ipairs(lines) do
+        local c = (line.kind == "header" or line.kind == "choose") and GOLD
+            or line.kind == "item" and QualityColor(line.quality) or WHITE
+        local text = (line.kind == "header" or line.kind == "choose") and line.text or ("  " .. line.text)
+        tooltip:AddLine(text, c[1], c[2], c[3])
+    end
+    return true
+end
+
 function addon.CreateCard(parent)
     local card = CreateFrame("Frame", "MapQuestViewerCard", parent,
         BackdropTemplateMixin and "BackdropTemplate" or nil)

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Hovering a quest in the map's quest list now adds its rewards (XP, money,
+  items, and item choices) to the quest's tooltip. `/mqv off` turns this off
+  too.
+
 ## 0.1.1 - 2026-12-06
 
 - Closing the world map now closes the quest card, so the map reopens with no

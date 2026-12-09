@@ -44,6 +44,11 @@ function addon.QuestIDFromPin(pin)
     return ValidQuestID(id) or ValidQuestID(pin.questID)
 end
 
+-- A quest log row's quest ID, or nil if it is missing, invalid or secret.
+function addon.QuestIDFromLogRow(env, row)
+    return type(row) == "table" and ValidQuestID(Clean(env, row.questID)) or nil
+end
+
 -- Whether a click on a map quest pin should show the quest card.
 -- state: enabled, button, modified (Shift, Ctrl or Alt held), questID.
 function addon.ShouldShowCard(state)
@@ -123,6 +128,32 @@ function addon.BuildQuestCard(env, questID)
     card.rewards = Items(env, questID, env.GetNumQuestLogRewards, env.GetQuestLogRewardInfo, "reward")
     card.choices = Items(env, questID, env.GetNumQuestLogChoices, env.GetQuestLogChoiceInfo, "choice")
     return card
+end
+
+-- The reward lines added to a quest log row's tooltip, from a BuildQuestCard
+-- model: { text, kind } where kind is "header", "plain", "choose" or "item"
+-- (items also carry quality). fmt supplies number, money and icon formatting.
+-- Empty when the quest has no rewards.
+function addon.RewardTooltipLines(model, fmt)
+    local lines = {}
+    local money = model.money > 0 and fmt.money(model.money)
+    if not (model.xp > 0 or money or #model.rewards > 0 or #model.choices > 0) then return lines end
+    lines[1] = { kind = "header", text = "Rewards" }
+    local parts = {}
+    if model.xp > 0 then parts[#parts + 1] = fmt.number(model.xp) .. " XP" end
+    if money then parts[#parts + 1] = money end
+    if #parts > 0 then lines[#lines + 1] = { kind = "plain", text = table.concat(parts, "    ") } end
+    local function AddItem(item)
+        local text = item.count > 1 and (item.name .. " x" .. item.count) or item.name
+        local icon = item.texture and fmt.icon(item.texture)
+        lines[#lines + 1] = { kind = "item", text = icon and (icon .. " " .. text) or text, quality = item.quality }
+    end
+    for _, item in ipairs(model.rewards) do AddItem(item) end
+    if #model.choices > 0 then
+        lines[#lines + 1] = { kind = "choose", text = "Choose one:" }
+        for _, item in ipairs(model.choices) do AddItem(item) end
+    end
+    return lines
 end
 
 -- Copper as "1g 2s 3c", for a client without GetCoinTextureString.

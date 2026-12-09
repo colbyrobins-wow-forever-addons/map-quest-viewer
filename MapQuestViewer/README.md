@@ -9,6 +9,8 @@ quests. Blizzard's quest list on the right stays as it is.
 - Hover a reward to see its item tooltip.
 - Click the same icon again, or the card's X, to close it.
 - Drag the card to move it; it remembers the spot.
+- Hover a quest in the quest list on the right to see its rewards (XP, money,
+  items, and choices) in its tooltip.
 
 ## Commands
 

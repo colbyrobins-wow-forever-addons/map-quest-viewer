@@ -104,6 +104,29 @@ env = QuestEnv()
 env.GetQuestLogRewardMoney = function() error("broken") end
 assert(addon.BuildQuestCard(env, 100).money == 0, "A failing client call is treated as missing")
 
+-- Reward lines for a quest log row's tooltip.
+local fmt = {
+    number = function(n) return "#" .. n end,
+    money = function(c) return "$" .. c end,
+    icon = function(t) return "<" .. t .. ">" end,
+}
+local tip = addon.RewardTooltipLines(addon.BuildQuestCard(QuestEnv(), 100), fmt)
+local tipTexts = {}
+for i, line in ipairs(tip) do tipTexts[i] = line.kind .. ":" .. line.text end
+assert(table.concat(tipTexts, "|") == "header:Rewards|plain:#1250 XP    $350|item:<tex-belt> Hide Belt"
+    .. "|choose:Choose one:|item:<tex-sword> Sword|item:<tex-potion> Potion x5", table.concat(tipTexts, "|"))
+assert(tip[3].quality == 2, "Item lines keep their quality color")
+assert(#addon.RewardTooltipLines(addon.BuildQuestCard(QuestEnv(), 999), fmt) == 0, "No rewards, no lines")
+q = addon.BuildQuestCard({}, 7); q.money = 90
+tip = addon.RewardTooltipLines(q, fmt)
+assert(#tip == 2 and tip[2].text == "$90", "Money alone still shows")
+
+assert(addon.QuestIDFromLogRow({}, { questID = 100 }) == 100)
+assert(addon.QuestIDFromLogRow({ issecretvalue = function(v) return v == secret end }, { questID = secret }) == nil,
+    "A secret quest ID is skipped")
+assert(addon.QuestIDFromLogRow({}, { questID = 0 }) == nil)
+assert(addon.QuestIDFromLogRow({}, nil) == nil)
+
 -- Wiring and the card, with a stubbed client. Unknown frame methods are no-ops.
 local frames = {}
 local function Frame(kind, name)
@@ -167,6 +190,7 @@ function WorldMapFrame:AcquirePin(template, questID)
     return pin
 end
 hooksecurefunc = function(t, name, post)
+    if type(t) == "string" then t, name, post = _G, t, name end
     local orig = t[name]
     t[name] = function(...) local r = orig(...) post(...) return r end
 end
@@ -179,6 +203,40 @@ loader.scripts.OnEvent(loader, "ADDON_LOADED", "SomethingElse")
 assert(loader.events.ADDON_LOADED and MapQuestViewerDB == nil, "Ignores other addons")
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "MapQuestViewer")
 assert(type(MapQuestViewerDB) == "table")
+
+-- The quest log's tooltip code arrives after login: hooked when the map opens.
+local tooltipLines = {}
+local tipOwner, tipShows = nil, 0
+GameTooltip = {
+    GetOwner = function() return tipOwner end,
+    AddLine = function(_, text, r, g, b) tooltipLines[#tooltipLines + 1] = { text = text, r = r, g = g, b = b } end,
+    Show = function() tipShows = tipShows + 1 end,
+}
+QuestMapLogTitleButton_OnEnter = function(row) tipOwner = row; tooltipLines = {}; tipShows = 1 end
+WorldMapFrame.hooks.OnShow(WorldMapFrame)
+WorldMapFrame.hooks.OnShow(WorldMapFrame)
+local row = { questID = 100 }
+QuestMapLogTitleButton_OnEnter(row)
+local tipText = {}
+for i, l in ipairs(tooltipLines) do tipText[i] = l.text end
+tipText = table.concat(tipText, "\n")
+for _, want in ipairs({ "Rewards", "1250 XP", "3s 50c", "Hide Belt", "Choose one:", "Potion x5" }) do
+    assert(tipText:find(want, 1, true), "Quest log tooltip shows " .. want .. "\n" .. tipText)
+end
+assert(select(2, tipText:gsub("Rewards", "")) == 1, "Hooked once even when the map opens twice")
+assert(tipShows == 2, "Tooltip is re-shown to fit the added lines")
+QuestMapLogTitleButton_OnEnter({ questID = 999 })
+assert(#tooltipLines == 0 and tipShows == 1, "Quests without rewards are left alone")
+local otherOwner = Frame("Frame")
+local hookedEnter = QuestMapLogTitleButton_OnEnter
+GameTooltip.GetOwner = function() return otherOwner end
+hookedEnter(row)
+assert(#tooltipLines == 0, "A tooltip owned by something else is left alone")
+GameTooltip.GetOwner = function() return tipOwner end
+MapQuestViewerDB.enabled = false
+hookedEnter(row)
+assert(#tooltipLines == 0, "Off with /mqv off")
+MapQuestViewerDB.enabled = nil
 
 local pin = WorldMapFrame:AcquirePin("QuestPinTemplate", 100)
 local other = WorldMapFrame:AcquirePin("SomeOtherPinTemplate", 5)

@@ -71,6 +71,21 @@ local function HookPins(map)
     end
 end
 
+-- Hovering a quest in the map's quest log list: add its rewards to the
+-- tooltip Blizzard just showed for that row.
+local function OnLogRowEnter(row)
+    if not Enabled() or GameTooltip:GetOwner() ~= row then return end
+    local questID = addon.QuestIDFromLogRow(_G, row)
+    if questID and addon.AddRewardsToTooltip(GameTooltip, questID) then GameTooltip:Show() end
+end
+
+local logRowHooked = false
+local function HookLogRows()
+    if logRowHooked or type(_G.QuestMapLogTitleButton_OnEnter) ~= "function" then return end
+    logRowHooked = true
+    hooksecurefunc("QuestMapLogTitleButton_OnEnter", OnLogRowEnter)
+end
+
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
 loader:SetScript("OnEvent", function(self, _, name)
@@ -83,6 +98,9 @@ loader:SetScript("OnEvent", function(self, _, name)
         if template == PIN_TEMPLATE then HookPins(map) end
     end)
     HookPins(WorldMapFrame)
+    -- The quest log's code may load with the map; try again when it first opens.
+    HookLogRows()
+    WorldMapFrame:HookScript("OnShow", HookLogRows)
     -- Closing the map clears the card, so reopening it starts with no quest picked.
     WorldMapFrame:HookScript("OnHide", function()
         if card then
