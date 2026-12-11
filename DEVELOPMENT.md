@@ -38,8 +38,9 @@ Earlier entries are in `docs/development-history.md`.
   ignored, like Blizzard's. OpenMap still zooms to the quest as before.
 - Local: Lua tests passed through Lupa (`.test-deps/`); luacheck not run
   (Docker Desktop was not running). `git diff --check` passed.
-- In-game with OpenMap: pending. Not checked: OpenMap's controller view
-  (PadView). No version change (TOC stays 0.1.1).
+- In-game with OpenMap: user reported on 2026-12-10 that it works (tested
+  from `900b6c7`). Not separately reported: dragging from an icon, OpenMap's
+  controller view (PadView). No version change (TOC stays 0.1.1).
 
 ## 2026-12-08: Rewards in the quest list tooltip
 
