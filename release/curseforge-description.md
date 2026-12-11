@@ -15,6 +15,8 @@ more opening a quest's details, losing the quest list, and clicking Back.
 - **Turn-in state:** "Ready to turn in" or "Failed" at a glance.
 - **Rewards:** XP, money, reward items, and the items you choose between, with
   item tooltips on hover.
+- **Rewards in the quest list:** hover a quest in the quest list on the right
+  of the map and its tooltip shows the same rewards.
 - **The quest list stays put:** Blizzard's quest panel on the right of the map
   is left alone.
 - **Movable:** drag the card anywhere; it remembers the spot.
@@ -32,11 +34,12 @@ more opening a quest's details, losing the quest list, and clicking Back.
 
 - Shift-, Ctrl- and Alt-clicks and right-clicks on quest icons keep their
   normal behavior.
-- Works on Blizzard's own quest icons. Icons drawn by other addons, such as
-  Questie, are not handled.
+- Works on Blizzard's own quest icons and on OpenMap's stitched-map quest
+  icons. Icons drawn by other addons, such as Questie, are not handled.
 - Values the client keeps restricted are skipped, never guessed.
 
 ## Compatibility
 
 WoW Forever beta 1.60.1, interface 16001. No other addons are required.
+Works alongside OpenMap.
 Settings are saved in the `MapQuestViewerDB` saved variable.

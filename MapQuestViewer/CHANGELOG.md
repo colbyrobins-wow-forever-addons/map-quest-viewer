@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-10
 
 - Hovering a quest in the map's quest list now adds its rewards (XP, money,
   items, and item choices) to the quest's tooltip. `/mqv off` turns this off

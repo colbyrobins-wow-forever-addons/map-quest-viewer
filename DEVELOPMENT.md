@@ -24,6 +24,16 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-10: 0.2.0 release preparation
+
+- User confirmed both changes in game (reward tooltips, OpenMap clicks) and
+  asked to push a new release. Minor release 0.2.0 (new features): TOC
+  version and notes, `MapQuestViewer/CHANGELOG.md`, both READMEs,
+  `release/changelog-0.2.0.md`, `release/curseforge-description.md`, and
+  `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `900b6c7`, the build the user tested.
+- Publication: pending.
+
 ## 2026-12-10: OpenMap compatibility
 
 - Players reported the addon doesn't work with OpenMap (v0.8.17 read from the
