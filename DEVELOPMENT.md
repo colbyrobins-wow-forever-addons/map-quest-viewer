@@ -33,7 +33,9 @@ Earlier entries are in `docs/development-history.md`.
   Hooked at load, or on the map's first open if the quest log code is late.
 - Regression tests added; `scripts/check.ps1` (luacheck, Lua tests, TOC
   check) and `git diff --check` passed locally.
-- In-game: pending. No version change (TOC stays 0.1.1).
+- In-game: user reported on 2026-12-10 that it works (tested from `822a081`).
+  Choice rewards and other tooltip addons were not separately reported. No
+  version change (TOC stays 0.1.1).
 
 ## 2026-12-06: Carried forward (0.1.0, 0.1.1)
 
