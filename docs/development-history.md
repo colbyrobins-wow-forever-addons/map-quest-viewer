@@ -3,6 +3,51 @@
 Log entries from published releases, moved here unchanged from
 `DEVELOPMENT.md` when each release is published. Newest first.
 
+## 2026-12-10: 0.2.0 release preparation
+
+- User confirmed both changes in game (reward tooltips, OpenMap clicks) and
+  asked to push a new release. Minor release 0.2.0 (new features): TOC
+  version and notes, `MapQuestViewer/CHANGELOG.md`, both READMEs,
+  `release/changelog-0.2.0.md`, `release/curseforge-description.md`, and
+  `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `900b6c7`, the build the user tested.
+- Published 2026-12-10: `main` and tag `v0.2.0` pushed on request. Workflow
+  run 48685999857 passed (check, release) and uploaded
+  `MapQuestViewer-v0.2.0-forever.zip` to CurseForge project 1856733 as
+  1.60.1, type Release. The ZIP holds only `MapQuestViewer/`, and its six
+  files match the tag apart from packager CRLF line endings.
+
+## 2026-12-10: OpenMap compatibility
+
+- Players reported the addon doesn't work with OpenMap (v0.8.17 read from the
+  local client). Cause: on OpenMap's stitched map most quest icons are
+  OpenMap's own buttons (`Map/Quests.lua`, `pin.data = { id, complete, map }`),
+  not Blizzard's `QuestPinTemplate` pins, so clicks never reached our hook.
+  OpenMapAPI has no click callback for them.
+- Fix: while the world map is open, watch `GLOBAL_MOUSE_DOWN`/`UP`; a left
+  press and release on the same OpenMap quest icon (found with
+  `GetMouseFoci`, or `GetMouseFocus`), without a drag, opens the card. Only
+  when `OpenMapAPI` exists. OpenMap's "!" icons (quests not taken) are
+  ignored, like Blizzard's. OpenMap still zooms to the quest as before.
+- Local: Lua tests passed through Lupa (`.test-deps/`); luacheck not run
+  (Docker Desktop was not running). `git diff --check` passed.
+- In-game with OpenMap: user reported on 2026-12-10 that it works (tested
+  from `900b6c7`). Not separately reported: dragging from an icon, OpenMap's
+  controller view (PadView). No version change (TOC stays 0.1.1).
+
+## 2026-12-08: Rewards in the quest list tooltip
+
+- User asked for XP and rewards on the tooltip when hovering a quest in the
+  map's quest list. Post-hooks `QuestMapLogTitleButton_OnEnter` (the hook
+  Polestar uses on this client) and adds a "Rewards" section: XP, money, item
+  rewards and choices with icons and quality colors. Off with `/mqv off`.
+  Hooked at load, or on the map's first open if the quest log code is late.
+- Regression tests added; `scripts/check.ps1` (luacheck, Lua tests, TOC
+  check) and `git diff --check` passed locally.
+- In-game: user reported on 2026-12-10 that it works (tested from `822a081`).
+  Choice rewards and other tooltip addons were not separately reported. No
+  version change (TOC stays 0.1.1).
+
 ## 2026-12-06: 0.1.1 release preparation
 
 - User reported the close-map fix tested and asked to publish a new version.
