@@ -127,6 +127,21 @@ assert(addon.QuestIDFromLogRow({ issecretvalue = function(v) return v == secret 
 assert(addon.QuestIDFromLogRow({}, { questID = 0 }) == nil)
 assert(addon.QuestIDFromLogRow({}, nil) == nil)
 
+-- OpenMap's own quest icons.
+local function OpenMapPin(data) return { OnClick = function() end, data = data } end
+assert(addon.QuestIDFromOpenMapPin({}, OpenMapPin({ id = 100, complete = false, map = 1429 })) == 100)
+assert(addon.QuestIDFromOpenMapPin({}, OpenMapPin({ id = 100, complete = true, map = 1429 })) == 100)
+assert(addon.QuestIDFromOpenMapPin({}, OpenMapPin({ id = 100, name = "Offer", line = "", map = 1429 })) == nil,
+    "OpenMap's '!' icons for quests not taken are left alone")
+assert(addon.QuestIDFromOpenMapPin({}, { data = { id = 100, complete = false, map = 1 } }) == nil, "Needs OpenMap's click")
+assert(addon.QuestIDFromOpenMapPin({}, OpenMapPin({ id = 0, complete = false, map = 1 })) == nil)
+assert(addon.QuestIDFromOpenMapPin({ issecretvalue = function(v) return v == secret end },
+    OpenMapPin({ id = secret, complete = false, map = 1 })) == nil, "A secret quest ID is skipped")
+assert(addon.QuestIDFromOpenMapPin({}, nil) == nil and addon.QuestIDFromOpenMapPin({}, {}) == nil)
+assert(addon.IsClick(100, 100, 104, 97) == true)
+assert(addon.IsClick(100, 100, 130, 100) == false, "A drag across the map is not a click")
+assert(addon.IsClick(nil, 100, 100, 100) == false)
+
 -- Wiring and the card, with a stubbed client. Unknown frame methods are no-ops.
 local frames = {}
 local function Frame(kind, name)
@@ -135,7 +150,10 @@ local function Frame(kind, name)
     function f:UnregisterEvent(e) self.events[e] = nil end
     function f:SetScript(n, fn) self.scripts[n] = fn end
     function f:HasScript(n) return n == "OnClick" or n == "OnMouseUp" end
-    function f:HookScript(n, fn) self.hooks[n] = fn end
+    function f:HookScript(n, fn)
+        local prev = self.hooks[n]
+        self.hooks[n] = prev and function(...) prev(...) fn(...) end or fn
+    end
     function f:IsShown() return self.shown end
     function f:IsVisible() return self.shown end
     function f:Show() self.shown = true if self.scripts.OnShow then self.scripts.OnShow(self) end end
@@ -305,5 +323,52 @@ SlashCmdList.MAPQUESTVIEWER("")
 assert(MapQuestViewerDB.enabled == false and printed:find("off. Commands"), "Bare /mqv only reports")
 SlashCmdList.MAPQUESTVIEWER("on")
 assert(MapQuestViewerDB.enabled == true)
+
+-- Clicking OpenMap's quest icons, watched only while the map is open.
+local mouse
+for _, f in ipairs(frames) do if f.scripts.OnEvent and f ~= loader and f ~= card then mouse = f end end
+assert(mouse, "A frame watches mouse clicks")
+WorldMapFrame.hooks.OnHide(WorldMapFrame)
+assert(not mouse.events.GLOBAL_MOUSE_UP, "No click watching while the map is closed")
+WorldMapFrame.hooks.OnShow(WorldMapFrame)
+assert(mouse.events.GLOBAL_MOUSE_DOWN and mouse.events.GLOBAL_MOUSE_UP, "Click watching while the map is open")
+local focus, cursorX = nil, 200
+GetMouseFoci = function() return { focus } end
+GetCursorPosition = function() return cursorX, 300 end
+local function Press(frame, button, dx)
+    focus, cursorX = frame, 200
+    mouse.scripts.OnEvent(mouse, "GLOBAL_MOUSE_DOWN", button or "LeftButton")
+    cursorX = 200 + (dx or 0)
+    mouse.scripts.OnEvent(mouse, "GLOBAL_MOUSE_UP", button or "LeftButton")
+    RunTimers()
+end
+local omPin = OpenMapPin({ id = 100, complete = false, map = 1429 })
+card:Hide()
+Press(omPin)
+assert(not card.shown, "Without OpenMap loaded, nothing is watched for")
+OpenMapAPI = {}
+Press(omPin)
+assert(card.shown and card.questID == 100, "Clicking an OpenMap quest icon shows the card")
+Press(omPin)
+assert(not card.shown, "Clicking it again closes the card")
+Press(omPin, "LeftButton", 40)
+assert(not card.shown, "Dragging the map from an icon is not a click")
+Press(omPin, "RightButton")
+assert(not card.shown, "Right-clicks are OpenMap's")
+Press(OpenMapPin({ id = 100, name = "Offer", map = 1429 }))
+assert(not card.shown, "OpenMap's '!' icons are left alone")
+focus = omPin
+mouse.scripts.OnEvent(mouse, "GLOBAL_MOUSE_DOWN", "LeftButton")
+focus = OpenMapPin({ id = 999, complete = false, map = 1429 })
+mouse.scripts.OnEvent(mouse, "GLOBAL_MOUSE_UP", "LeftButton"); RunTimers()
+assert(not card.shown, "Press and release must be on the same icon")
+shift = true; Press(omPin); shift = false
+assert(not card.shown, "Shift-click is left to OpenMap")
+GetMouseFoci = nil
+GetMouseFocus = function() return focus end
+Press(omPin)
+assert(card.shown and card.questID == 100, "Works on a client with only GetMouseFocus")
+WorldMapFrame.hooks.OnHide(WorldMapFrame)
+assert(not card.shown and not mouse.events.GLOBAL_MOUSE_UP)
 
 print("map_quest_viewer tests passed")

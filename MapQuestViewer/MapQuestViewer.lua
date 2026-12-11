@@ -52,12 +52,52 @@ local function ShowQuest(questID, button, modified)
     end
 end
 
+local function ClickQuest(questID, button)
+    local modified = IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown()
+    -- Let the map finish handling its own click (focusing the quest) first.
+    C_Timer.After(0, function() ShowQuest(questID, button, modified) end)
+end
+
 local function OnPinClick(pin, button)
     local questID = addon.QuestIDFromPin(pin)
-    if not questID then return end
-    local modified = IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown()
-    -- Let Blizzard finish handling its own click (focusing the quest) first.
-    C_Timer.After(0, function() ShowQuest(questID, button, modified) end)
+    if questID then ClickQuest(questID, button) end
+end
+
+-- OpenMap's stitched map draws its own quest icons, whose clicks never reach
+-- Blizzard's pins. They have no public click hook, so watch left clicks while
+-- the map is open and act on a press and release on the same OpenMap icon.
+local function FrameUnderMouse()
+    if _G.GetMouseFoci then
+        local foci = _G.GetMouseFoci()
+        return type(foci) == "table" and foci[1] or nil
+    end
+    return _G.GetMouseFocus and _G.GetMouseFocus() or nil
+end
+
+local function OpenMapQuestID(frame)
+    if not _G.OpenMapAPI or not frame then return nil end
+    local ok, questID = pcall(addon.QuestIDFromOpenMapPin, _G, frame)
+    return ok and questID or nil
+end
+
+local pressed -- { frame, x, y }: a left press on one of OpenMap's quest icons
+local function OnGlobalMouse(_, event, button)
+    if button ~= "LeftButton" or not WorldMapFrame:IsShown() then
+        pressed = nil
+        return
+    end
+    local frame = FrameUnderMouse()
+    local questID = OpenMapQuestID(frame)
+    local x, y = GetCursorPosition()
+    if event == "GLOBAL_MOUSE_DOWN" then
+        pressed = questID and { frame = frame, x = x, y = y } or nil
+        return
+    end
+    local down = pressed
+    pressed = nil
+    if questID and down and down.frame == frame and addon.IsClick(down.x, down.y, x, y) then
+        ClickQuest(questID, button)
+    end
 end
 
 local function HookPins(map)
@@ -98,6 +138,22 @@ loader:SetScript("OnEvent", function(self, _, name)
         if template == PIN_TEMPLATE then HookPins(map) end
     end)
     HookPins(WorldMapFrame)
+    -- Clicks on OpenMap's quest icons, listened for only while the map is open.
+    local mouse = CreateFrame("Frame")
+    mouse:SetScript("OnEvent", OnGlobalMouse)
+    local function WatchMouse(on)
+        pressed = nil
+        if on then
+            mouse:RegisterEvent("GLOBAL_MOUSE_DOWN")
+            mouse:RegisterEvent("GLOBAL_MOUSE_UP")
+        else
+            mouse:UnregisterEvent("GLOBAL_MOUSE_DOWN")
+            mouse:UnregisterEvent("GLOBAL_MOUSE_UP")
+        end
+    end
+    WorldMapFrame:HookScript("OnShow", function() WatchMouse(true) end)
+    WorldMapFrame:HookScript("OnHide", function() WatchMouse(false) end)
+    if WorldMapFrame:IsShown() then WatchMouse(true) end
     -- The quest log's code may load with the map; try again when it first opens.
     HookLogRows()
     WorldMapFrame:HookScript("OnShow", HookLogRows)

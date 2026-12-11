@@ -44,6 +44,27 @@ function addon.QuestIDFromPin(pin)
     return ValidQuestID(id) or ValidQuestID(pin.questID)
 end
 
+-- The quest ID of one of OpenMap's own quest icons, which its stitched map
+-- draws in place of Blizzard's pins: a button with an OnClick field and data
+-- { id, complete, map }. Its "!" icons for quests you could pick up carry no
+-- `complete` and are left alone, as Blizzard's are.
+function addon.QuestIDFromOpenMapPin(env, pin)
+    if type(pin) ~= "table" or type(pin.OnClick) ~= "function" then return nil end
+    local data = pin.data
+    if type(data) ~= "table" or type(data.complete) ~= "boolean" or type(data.map) ~= "number" then return nil end
+    return ValidQuestID(Clean(env, data.id))
+end
+
+-- Whether a press and release this close together (cursor pixels) is a click,
+-- not a drag of the map that happened to start and end on an icon.
+local CLICK_SLOP = 8
+function addon.IsClick(x1, y1, x2, y2)
+    if type(x1) ~= "number" or type(y1) ~= "number" or type(x2) ~= "number" or type(y2) ~= "number" then
+        return false
+    end
+    return math.abs(x2 - x1) <= CLICK_SLOP and math.abs(y2 - y1) <= CLICK_SLOP
+end
+
 -- A quest log row's quest ID, or nil if it is missing, invalid or secret.
 function addon.QuestIDFromLogRow(env, row)
     return type(row) == "table" and ValidQuestID(Clean(env, row.questID)) or nil

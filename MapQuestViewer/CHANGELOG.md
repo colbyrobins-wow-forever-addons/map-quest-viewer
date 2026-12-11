@@ -5,6 +5,8 @@
 - Hovering a quest in the map's quest list now adds its rewards (XP, money,
   items, and item choices) to the quest's tooltip. `/mqv off` turns this off
   too.
+- Works with OpenMap: clicking a quest icon on OpenMap's stitched map now
+  opens the quest card too (before, only Blizzard's own icons did).
 
 ## 0.1.1 - 2026-12-06
 

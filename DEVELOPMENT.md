@@ -24,6 +24,23 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-10: OpenMap compatibility
+
+- Players reported the addon doesn't work with OpenMap (v0.8.17 read from the
+  local client). Cause: on OpenMap's stitched map most quest icons are
+  OpenMap's own buttons (`Map/Quests.lua`, `pin.data = { id, complete, map }`),
+  not Blizzard's `QuestPinTemplate` pins, so clicks never reached our hook.
+  OpenMapAPI has no click callback for them.
+- Fix: while the world map is open, watch `GLOBAL_MOUSE_DOWN`/`UP`; a left
+  press and release on the same OpenMap quest icon (found with
+  `GetMouseFoci`, or `GetMouseFocus`), without a drag, opens the card. Only
+  when `OpenMapAPI` exists. OpenMap's "!" icons (quests not taken) are
+  ignored, like Blizzard's. OpenMap still zooms to the quest as before.
+- Local: Lua tests passed through Lupa (`.test-deps/`); luacheck not run
+  (Docker Desktop was not running). `git diff --check` passed.
+- In-game with OpenMap: pending. Not checked: OpenMap's controller view
+  (PadView). No version change (TOC stays 0.1.1).
+
 ## 2026-12-08: Rewards in the quest list tooltip
 
 - User asked for XP and rewards on the tooltip when hovering a quest in the
