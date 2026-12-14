@@ -111,13 +111,22 @@ end
 -- presses its icon under the controller cursor itself. Find the quest icon A
 -- pressed: OpenMap's shows its tooltip while under the cursor, and Blizzard's
 -- map reports its hovered pin.
+local function OpenMapPadView()
+    local api = _G.OpenMapAPI
+    if type(api) ~= "table" or type(api.Showing) ~= "function" then return false end
+    local ok, showing = pcall(api.Showing)
+    return ok and showing == "pad"
+end
+
 local function GamepadQuestID(map)
     if _G.OpenMapAPI and GameTooltip:IsShown() then
         local owner = GameTooltip:GetOwner()
         local questID = owner and owner:IsVisible() and OpenMapQuestID(owner)
         if questID then return questID end
     end
-    if not map.GetHoveredPin then return nil end
+    -- OpenMap's controller view covers Blizzard's map, whose pins are still
+    -- there, unseen, and still hovered by the cursor: leave those alone.
+    if not map.GetHoveredPin or OpenMapPadView() then return nil end
     local ok, pin = pcall(map.GetHoveredPin, map)
     if ok and pin and hookedPins[pin] then return addon.QuestIDFromPin(pin) end
     return nil

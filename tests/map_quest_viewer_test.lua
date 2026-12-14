@@ -405,6 +405,19 @@ hovered = pin
 PressA()
 assert(card.shown and card.questID == 100, "A on Blizzard's hovered quest pin shows the card")
 card:Hide()
+OpenMapAPI.Showing = function() return "pad" end
+PressA()
+assert(not card.shown, "Blizzard's pins under OpenMap's controller view are unseen: left alone")
+tipOwner, tipUp = padPin, true
+PressA()
+assert(card.shown and card.questID == 100, "OpenMap's own icons still work in its controller view")
+card:Hide()
+tipUp = false
+OpenMapAPI.Showing = function() error("old OpenMap") end
+PressA()
+assert(card.shown and card.questID == 100, "An OpenMap that can't say what's showing doesn't break A")
+card:Hide()
+OpenMapAPI.Showing = nil
 hovered = other
 PressA()
 assert(not card.shown, "A on Blizzard's other pins does nothing")

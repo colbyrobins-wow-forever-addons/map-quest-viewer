@@ -34,6 +34,11 @@ Earlier entries are in `docs/development-history.md`.
   `padMap` mode) and opens the card for OpenMap's quest icon whose tooltip is
   up, or for Blizzard's hovered quest pin, whose A press may skip the
   `OnClick` script. One press reaching both hooks opens the card once.
+- Second review: in OpenMap's controller view, Blizzard's map is still under
+  it (see-through) and its hidden pins are still hovered by the controller
+  cursor. A on an empty spot could have opened the card for an unseen quest,
+  so Blizzard's hovered pin is ignored while `OpenMapAPI.Showing()` is
+  "pad". Tests added; `scripts/check.ps1` passed again.
 - Local: `scripts/check.ps1` passed (luacheck, Lua tests, TOC check), with new
   regression tests for the A press; `git diff --check` clean.
 - In-game: pending. Check A on a quest icon in OpenMap's controller view, on
