@@ -52,10 +52,16 @@ local function ShowQuest(questID, button, modified)
     end
 end
 
+local clicked = {} -- quests clicked this frame: one press can reach more than one hook
 local function ClickQuest(questID, button)
+    if clicked[questID] then return end
+    clicked[questID] = true
     local modified = IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown()
     -- Let the map finish handling its own click (focusing the quest) first.
-    C_Timer.After(0, function() ShowQuest(questID, button, modified) end)
+    C_Timer.After(0, function()
+        clicked[questID] = nil
+        ShowQuest(questID, button, modified)
+    end)
 end
 
 local function OnPinClick(pin, button)
@@ -98,6 +104,37 @@ local function OnGlobalMouse(_, event, button)
     if questID and down and down.frame == frame and addon.IsClick(down.x, down.y, x, y) then
         ClickQuest(questID, button)
     end
+end
+
+-- With a controller, A on the map (NavigateToGamepadCursor) is no mouse click:
+-- Blizzard clicks its hovered pin through the pin's own method, and OpenMap
+-- presses its icon under the controller cursor itself. Find the quest icon A
+-- pressed: OpenMap's shows its tooltip while under the cursor, and Blizzard's
+-- map reports its hovered pin.
+local function GamepadQuestID(map)
+    if _G.OpenMapAPI and GameTooltip:IsShown() then
+        local owner = GameTooltip:GetOwner()
+        local questID = owner and owner:IsVisible() and OpenMapQuestID(owner)
+        if questID then return questID end
+    end
+    if not map.GetHoveredPin then return nil end
+    local ok, pin = pcall(map.GetHoveredPin, map)
+    if ok and pin and hookedPins[pin] then return addon.QuestIDFromPin(pin) end
+    return nil
+end
+
+local function OnGamepadPress(map)
+    if not map:IsShown() then return end
+    local questID = GamepadQuestID(map)
+    if questID then ClickQuest(questID, "LeftButton") end
+end
+
+local gamepadHooked = false
+local function HookGamepad()
+    -- On first open, after OpenMap has put in its own A (its controller modes).
+    if gamepadHooked or type(WorldMapFrame.NavigateToGamepadCursor) ~= "function" then return end
+    gamepadHooked = true
+    hooksecurefunc(WorldMapFrame, "NavigateToGamepadCursor", OnGamepadPress)
 end
 
 local function HookPins(map)
@@ -154,6 +191,9 @@ loader:SetScript("OnEvent", function(self, _, name)
     WorldMapFrame:HookScript("OnShow", function() WatchMouse(true) end)
     WorldMapFrame:HookScript("OnHide", function() WatchMouse(false) end)
     if WorldMapFrame:IsShown() then WatchMouse(true) end
+    -- The controller's A on the map.
+    WorldMapFrame:HookScript("OnShow", HookGamepad)
+    if WorldMapFrame:IsShown() then HookGamepad() end
     -- The quest log's code may load with the map; try again when it first opens.
     HookLogRows()
     WorldMapFrame:HookScript("OnShow", HookLogRows)

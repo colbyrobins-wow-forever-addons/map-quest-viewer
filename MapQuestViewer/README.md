@@ -22,8 +22,9 @@ quests. Blizzard's quest list on the right stays as it is.
 ## Notes
 
 - Shift-, Ctrl- and Alt-clicks and right-clicks keep their normal behavior.
-- Works on Blizzard's quest icons and on OpenMap's quest icons. Questie's icons
-  are not handled.
+- Works on Blizzard's quest icons and on OpenMap's quest icons, with the mouse
+  or a controller (the A button on the icon under the map cursor). Questie's
+  icons are not handled.
 
 ## Install
 

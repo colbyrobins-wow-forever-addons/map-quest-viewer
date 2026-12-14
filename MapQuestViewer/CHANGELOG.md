@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Works with a controller: pressing A on a quest icon opens the quest card,
+  on OpenMap's controller map as well as Blizzard's map. Before, only mouse
+  clicks did.
+
 ## 0.2.0 - 2026-12-10
 
 - Hovering a quest in the map's quest list now adds its rewards (XP, money,

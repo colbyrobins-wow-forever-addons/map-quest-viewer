@@ -371,4 +371,50 @@ assert(card.shown and card.questID == 100, "Works on a client with only GetMouse
 WorldMapFrame.hooks.OnHide(WorldMapFrame)
 assert(not card.shown and not mouse.events.GLOBAL_MOUSE_UP)
 
+-- The controller's A on the map (no mouse click): OpenMap's quest icon under
+-- the controller cursor, which shows its tooltip, or Blizzard's hovered pin.
+local tipUp = false
+GameTooltip.IsShown = function() return tipUp end
+local function PadPin(data)
+    local p = Frame("Button")
+    p.OnClick, p.data = function() end, data
+    return p
+end
+local hovered
+WorldMapFrame.GetHoveredPin = function() return hovered end
+WorldMapFrame.hooks.OnShow(WorldMapFrame)
+WorldMapFrame.hooks.OnShow(WorldMapFrame)
+local function PressA() WorldMapFrame:NavigateToGamepadCursor(); RunTimers() end
+local padPin = PadPin({ id = 100, complete = false, map = 1429 })
+tipOwner, tipUp = padPin, true
+PressA()
+assert(card.shown and card.questID == 100, "A on an OpenMap quest icon shows the card")
+PressA()
+assert(not card.shown, "A on it again closes the card (hooked once when the map opens twice)")
+tipUp = false
+PressA()
+assert(not card.shown, "A with no icon's tooltip up does nothing")
+tipOwner, tipUp = PadPin({ id = 100, name = "Offer", map = 1429 }), true
+PressA()
+assert(not card.shown, "A on OpenMap's '!' icons is left alone")
+padPin.shown, tipOwner = false, padPin
+PressA()
+assert(not card.shown, "A hidden icon's leftover tooltip is ignored")
+padPin.shown, tipUp = true, false
+hovered = pin
+PressA()
+assert(card.shown and card.questID == 100, "A on Blizzard's hovered quest pin shows the card")
+card:Hide()
+hovered = other
+PressA()
+assert(not card.shown, "A on Blizzard's other pins does nothing")
+hovered = pin
+pin.hooks.OnClick(pin, "LeftButton"); PressA()
+assert(card.shown and card.questID == 100, "A press that also clicks the pin opens the card once")
+card:Hide()
+WorldMapFrame.shown = false
+PressA()
+assert(not card.shown, "Nothing happens with the map closed")
+WorldMapFrame.shown = true
+
 print("map_quest_viewer tests passed")

@@ -24,6 +24,23 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-13: Controller A press opens the quest card
+
+- Reported by the user: with a controller and OpenMap, pressing on a quest
+  icon did not open the card. OpenMap's controller view presses its icons
+  from its own hook on `WorldMapFrame:NavigateToGamepadCursor` (the A
+  button), so no mouse event reaches the click watcher. The addon now hooks
+  that method too (on the map's first open, after OpenMap replaces it in its
+  `padMap` mode) and opens the card for OpenMap's quest icon whose tooltip is
+  up, or for Blizzard's hovered quest pin, whose A press may skip the
+  `OnClick` script. One press reaching both hooks opens the card once.
+- Local: `scripts/check.ps1` passed (luacheck, Lua tests, TOC check), with new
+  regression tests for the A press; `git diff --check` clean.
+- In-game: pending. Check A on a quest icon in OpenMap's controller view, on
+  Blizzard's map with the Gamepad UI (OpenMap's controller view off), and
+  that mouse clicks still open the card once.
+- No version change.
+
 ## 2026-12-10: Carried forward (0.1.0 to 0.2.0)
 
 - In-game: the card, ready state, item rewards, and the close-map fix are
