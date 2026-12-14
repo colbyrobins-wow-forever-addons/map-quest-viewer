@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 - 2026-12-13
 
 - Works with a controller: pressing A on a quest icon opens the quest card,
   on OpenMap's controller map as well as Blizzard's map. Before, only mouse

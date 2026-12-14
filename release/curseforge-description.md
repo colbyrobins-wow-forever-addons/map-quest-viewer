@@ -35,7 +35,8 @@ more opening a quest's details, losing the quest list, and clicking Back.
 - Shift-, Ctrl- and Alt-clicks and right-clicks on quest icons keep their
   normal behavior.
 - Works on Blizzard's own quest icons and on OpenMap's stitched-map quest
-  icons. Icons drawn by other addons, such as Questie, are not handled.
+  icons, with the mouse or a controller (press A on the icon under the map
+  cursor). Icons drawn by other addons, such as Questie, are not handled.
 - Values the client keeps restricted are skipped, never guessed.
 
 ## Compatibility

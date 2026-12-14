@@ -34,4 +34,4 @@ Copy the `MapQuestViewer` folder into
 
 ## Compatibility
 
-WoW Forever beta 1.60.1, interface 16001. Version 0.2.0.
+WoW Forever beta 1.60.1, interface 16001. Version 0.2.1.

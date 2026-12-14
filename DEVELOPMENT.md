@@ -24,6 +24,18 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-13: 0.2.1 release preparation
+
+- The user has no controller to test with and asked for a second code review
+  followed by a release, so the player who reported the problem can confirm
+  it. Recorded as release authorization, not in-game confirmation: the
+  controller fix is untested in game.
+- Patch release 0.2.1 (fix): TOC version, `MapQuestViewer/CHANGELOG.md`,
+  both READMEs, `release/changelog-0.2.1.md`,
+  `release/curseforge-description.md`, and `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `87b31ee` (after the second review).
+- Publication: pending.
+
 ## 2026-12-13: Controller A press opens the quest card
 
 - Reported by the user: with a controller and OpenMap, pressing on a quest
