@@ -3,6 +3,44 @@
 Log entries from published releases, moved here unchanged from
 `DEVELOPMENT.md` when each release is published. Newest first.
 
+## 2026-12-13: 0.2.1 release preparation
+
+- The user has no controller to test with and asked for a second code review
+  followed by a release, so the player who reported the problem can confirm
+  it. Recorded as release authorization, not in-game confirmation: the
+  controller fix is untested in game.
+- Patch release 0.2.1 (fix): TOC version, `MapQuestViewer/CHANGELOG.md`,
+  both READMEs, `release/changelog-0.2.1.md`,
+  `release/curseforge-description.md`, and `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `87b31ee` (after the second review).
+- Published 2026-12-13: `main` and tag `v0.2.1` pushed on request. Workflow
+  run 49207105657 passed (check, release) and uploaded
+  `MapQuestViewer-v0.2.1-forever.zip` to CurseForge project 1856733 as
+  1.60.1, type Release. The ZIP holds only `MapQuestViewer/`, and its six
+  files match the tag.
+
+## 2026-12-13: Controller A press opens the quest card
+
+- Reported by the user: with a controller and OpenMap, pressing on a quest
+  icon did not open the card. OpenMap's controller view presses its icons
+  from its own hook on `WorldMapFrame:NavigateToGamepadCursor` (the A
+  button), so no mouse event reaches the click watcher. The addon now hooks
+  that method too (on the map's first open, after OpenMap replaces it in its
+  `padMap` mode) and opens the card for OpenMap's quest icon whose tooltip is
+  up, or for Blizzard's hovered quest pin, whose A press may skip the
+  `OnClick` script. One press reaching both hooks opens the card once.
+- Second review: in OpenMap's controller view, Blizzard's map is still under
+  it (see-through) and its hidden pins are still hovered by the controller
+  cursor. A on an empty spot could have opened the card for an unseen quest,
+  so Blizzard's hovered pin is ignored while `OpenMapAPI.Showing()` is
+  "pad". Tests added; `scripts/check.ps1` passed again.
+- Local: `scripts/check.ps1` passed (luacheck, Lua tests, TOC check), with new
+  regression tests for the A press; `git diff --check` clean.
+- In-game: pending. Check A on a quest icon in OpenMap's controller view, on
+  Blizzard's map with the Gamepad UI (OpenMap's controller view off), and
+  that mouse clicks still open the card once.
+- No version change.
+
 ## 2026-12-10: 0.2.0 release preparation
 
 - User confirmed both changes in game (reward tooltips, OpenMap clicks) and
