@@ -24,6 +24,28 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-15: Review fixes for opening details
+
+- A code review flagged two problems in the change below, and the user asked
+  to fix both:
+  - The addon now goes back to the quest list
+    (`QuestMapFrame_ReturnFromQuestDetails`) when the card or the map closes,
+    if the details page it opened is still up. Closed in combat, it goes back
+    once combat ends (`PLAYER_REGEN_ENABLED`). Details the player opened, or
+    already left, are not touched. This shortens the time an addon-opened
+    page is up; it does not remove the taint of the calls themselves.
+  - Details open only when Blizzard won't move the map: `GetQuestUiMapID` is
+    0 or the map being viewed (`WorldMapFrame:GetMapID()`). Otherwise, for
+    example a completed quest turned in elsewhere, the list is scrolled and
+    outlined instead.
+- Local: `scripts/check.ps1` passed (luacheck, Lua tests, TOC check), with
+  new regression tests; `git diff --check` clean.
+- In-game: pending, in addition to the checks below. Check that closing the
+  card or the map returns the log to the list, that a completed quest turned
+  in elsewhere doesn't move the map, and, with OpenMap, that details still
+  open (its stitched view may report a different map than the one shown).
+- No version change (TOC stays 0.2.1).
+
 ## 2026-12-15: Clicking a map quest opens its details (out of combat)
 
 - User chose to try opening the details page despite the taint risk. Out of

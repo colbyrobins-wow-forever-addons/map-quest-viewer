@@ -3,8 +3,10 @@
 ## Unreleased
 
 - Clicking a quest icon on the map now also opens that quest's details in the
-  quest log beside the map. In combat, with the controller interface, or when
-  the details can't open, the quest list scrolls to the quest instead and
+  quest log beside the map, and goes back to the list when the card closes.
+  In combat, with the controller interface, for a quest shown on another map
+  (such as a turn-in elsewhere), or when the details can't open, the quest
+  list scrolls to the quest instead and
   outlines it while its card is open. Quests under a collapsed zone header,
   and a quest log that isn't showing, are left as they are.
 

@@ -144,7 +144,8 @@ assert(addon.IsClick(nil, 100, 100, 100) == false)
 
 -- Opening a quest's details in the quest log beside the map.
 local function Details(overrides)
-    local s = { questID = 100, inLog = true, logShown = true, inCombat = false, gamepadUI = false }
+    local s = { questID = 100, inLog = true, logShown = true, inCombat = false, gamepadUI = false,
+        questMapID = 1429, viewedMapID = 1429 }
     for k, v in pairs(overrides or {}) do s[k] = v end
     return s
 end
@@ -156,6 +157,15 @@ assert(addon.ShouldOpenDetails({}, Details({ logShown = false })) == false, "Onl
 assert(addon.ShouldOpenDetails({}, Details({ detailsQuestID = 100 })) == false, "Already showing it")
 assert(addon.ShouldOpenDetails({}, Details({ detailsQuestID = 42 })) == true, "Another quest's details switch")
 assert(addon.ShouldOpenDetails({}, Details({ questID = 0 })) == false)
+assert(addon.ShouldOpenDetails({}, Details({ questMapID = 1453 })) == false, "Never moves the map off the one viewed")
+assert(addon.ShouldOpenDetails({}, Details({ questMapID = 0 })) == true, "A quest with no map leaves the map be")
+assert(addon.ShouldOpenDetails({}, Details({ questMapID = false })) == false, "An unknown quest map is not risked")
+assert(addon.ShouldOpenDetails({ issecretvalue = function(v) return v == secret end },
+    Details({ questMapID = secret })) == false, "A secret quest map is unknown")
+assert(addon.ShouldCloseDetails({}, 100, true, 100) == true)
+assert(addon.ShouldCloseDetails({}, 100, false, 100) == false, "The player already went back")
+assert(addon.ShouldCloseDetails({}, 100, true, 42) == false, "The player opened another quest's details")
+assert(addon.ShouldCloseDetails({}, nil, true, 100) == false, "Details the addon didn't open stay")
 assert(addon.InQuestLog(QuestEnv(), 100) == true and addon.InQuestLog(QuestEnv(), 999) == false)
 assert(addon.InQuestLog({}, 100) == false)
 
@@ -529,11 +539,19 @@ card:Hide()
 QuestScrollFrame.GetVerticalScrollRange = function() return 600 end
 
 -- Out of combat, a click opens the quest's details page in the quest log.
-local combat, detailsOpened = false, {}
+local combat, detailsOpened, wentBack = false, {}, 0
 InCombatLockdown = function() return combat end
+local questMaps = { [100] = 1429 }
+GetQuestUiMapID = function(id) return questMaps[id] or 0 end
+WorldMapFrame.GetMapID = function() return 1429 end
 QuestMapFrame = Frame("Frame")
 QuestMapFrame.DetailsFrame = Frame("Frame")
 QuestMapFrame.DetailsFrame.shown = false
+QuestMapFrame_ReturnFromQuestDetails = function()
+    wentBack = wentBack + 1
+    QuestMapFrame.DetailsFrame.shown = false
+    for _, r in ipairs(logRows) do r.shown = true end
+end
 QuestMapFrame_ShowQuestDetails = function(questID)
     detailsOpened[#detailsOpened + 1] = questID
     QuestMapFrame.DetailsFrame.questID, QuestMapFrame.DetailsFrame.shown = questID, true
@@ -546,30 +564,69 @@ assert(card.shown and card.questID == 100, "The card still shows")
 assert(#detailsOpened == 1 and detailsOpened[1] == 100, "The quest's details open")
 assert(QuestScrollFrame.offset == 0 and Mark() == nil, "No scroll or outline behind the details page")
 card:Hide()
+assert(wentBack == 1 and not QuestMapFrame.DetailsFrame.shown, "Closing the card goes back to the list")
+
+-- Details already up for the quest (the player's own) are not reopened, nor closed.
+QuestMapFrame.DetailsFrame.questID, QuestMapFrame.DetailsFrame.shown = 100, true
 pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 1, "Details already showing the quest are not opened again")
 card:Hide()
+assert(wentBack == 1, "Details the player opened stay open")
 QuestMapFrame.DetailsFrame.shown = false
 for _, r in ipairs(logRows) do r.shown = true end
+
+-- Closing the map goes back too; a player who went back already is left be.
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(#detailsOpened == 2)
+WorldMapFrame.hooks.OnHide(WorldMapFrame)
+assert(wentBack == 2, "Closing the map goes back to the list")
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(#detailsOpened == 3)
+QuestMapFrame_ReturnFromQuestDetails()
+card:Hide()
+assert(wentBack == 3, "Not sent back a second time")
+
+-- Closing the card in combat goes back once combat ends.
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(#detailsOpened == 4)
+combat = true
+card:Hide()
+assert(wentBack == 3 and QuestMapFrame.DetailsFrame.shown, "Not touched in combat")
+local regenFrame
+for _, f in ipairs(frames) do if f.events.PLAYER_REGEN_ENABLED then regenFrame = f end end
+assert(regenFrame, "Waits for combat to end")
+combat = false
+regenFrame.scripts.OnEvent(regenFrame, "PLAYER_REGEN_ENABLED")
+assert(wentBack == 4 and not regenFrame.events.PLAYER_REGEN_ENABLED, "Goes back after combat")
+
+-- A quest whose details would move the map (a turn-in elsewhere) is scrolled to instead.
+questMaps[100] = 1453
+QuestScrollFrame.offset = 0
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(#detailsOpened == 4, "Details that would move the map are not opened")
+assert(QuestScrollFrame.offset == 350 and Mark() == row100, "Its row is scrolled to and outlined instead")
+card:Hide()
+questMaps[100] = 1429
+QuestScrollFrame.offset = 0
 pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
-assert(#detailsOpened == 1 and card.questID == 999, "Quests not in the log don't open details")
+assert(#detailsOpened == 4 and card.questID == 999, "Quests not in the log don't open details")
 card:Hide()
 
 -- In combat, with the gamepad UI, or with the quest log closed: the list is scrolled instead.
 combat = true
 pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
-assert(#detailsOpened == 1, "Never opened in combat")
+assert(#detailsOpened == 4, "Never opened in combat")
 assert(QuestScrollFrame.offset == 350 and Mark() == row100, "In combat the row is scrolled to and outlined")
 card:Hide()
 combat, QuestScrollFrame.offset = false, 0
 InputUtil = { IsGamepadUIEnabled = function() return true end }
 pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
-assert(#detailsOpened == 1 and Mark() == row100, "Never opened with the gamepad UI")
+assert(#detailsOpened == 4 and Mark() == row100, "Never opened with the gamepad UI")
 card:Hide()
 InputUtil = nil
 QuestMapFrame.shown = false
 pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
-assert(#detailsOpened == 1, "Not opened into a closed quest log")
+assert(#detailsOpened == 4, "Not opened into a closed quest log")
 card:Hide()
 QuestMapFrame.shown = true
 QuestMapFrame_ShowQuestDetails = function() error("broken") end

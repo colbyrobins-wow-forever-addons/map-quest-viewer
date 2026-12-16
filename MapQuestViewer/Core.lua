@@ -93,11 +93,23 @@ end
 
 -- Whether a map click should open the quest's details page in the quest log
 -- beside the map. state: questID, inLog, logShown (the quest log panel is
--- showing), detailsQuestID (whose details already show), inCombat, gamepadUI.
+-- showing), detailsQuestID (whose details already show), inCombat, gamepadUI,
+-- questMapID (GetQuestUiMapID: the map Blizzard moves to on opening them, 0
+-- for none) and viewedMapID (the map showing). Never when opening them would
+-- move the map off the one being looked at.
 function addon.ShouldOpenDetails(env, state)
     if state.inCombat or state.gamepadUI or not state.inLog or not state.logShown then return false end
+    local questMap, viewed = Clean(env, state.questMapID), Clean(env, state.viewedMapID)
+    if type(questMap) ~= "number" or (questMap ~= 0 and questMap ~= viewed) then return false end
     local questID = ValidQuestID(state.questID)
     return questID ~= nil and Clean(env, state.detailsQuestID) ~= questID
+end
+
+-- Whether to go back from the details page the addon opened (opened: its
+-- quest) when the card closes: only while that same page is still up, not
+-- one the player opened or went back from themselves.
+function addon.ShouldCloseDetails(env, opened, detailsShown, detailsQuestID)
+    return ValidQuestID(opened) ~= nil and detailsShown == true and Clean(env, detailsQuestID) == opened
 end
 
 -- Whether a click on a map quest pin should show the quest card.

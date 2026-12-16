@@ -16,6 +16,9 @@
     ],
     "Lua.diagnostics.globals": [
         "ITEM_QUALITY_COLORS",
-        "GetQuestDifficultyColor"
+        "GetQuestDifficultyColor",
+        "SlashCmdList",
+        "DEFAULT_CHAT_FRAME",
+        "WorldMapFrame"
     ]
 }

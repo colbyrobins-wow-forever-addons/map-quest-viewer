@@ -35,11 +35,15 @@ end
 -- details page opens there (QuestMapFrame_ShowQuestDetails). Called from addon
 -- code that taints the map: Polestar and Questie report quest pins blocked in
 -- combat while such a page stays open, so it is never opened in combat, nor
--- with the gamepad UI (Questie: a crash). Otherwise, its row in the list is
+-- with the gamepad UI (Questie: a crash), and the addon goes back to the list
+-- when the card or the map closes (after combat, if it closes in combat).
+-- Nor when Blizzard would move the map to the quest's own map (a completed
+-- quest's turn-in zone, say). Otherwise, its row in the list is
 -- scrolled into view and outlined while the card shows it. A quest under a
 -- collapsed zone header, or a list not showing (the panel closed, or another
 -- quest's details open), is left alone.
 local markedQuest, logMark
+local openedDetails -- the quest whose details page the addon opened, still to go back from
 
 local function QuestLogRow(questID)
     local scroll = _G.QuestScrollFrame
@@ -92,6 +96,7 @@ local function OpenQuestDetails(questID)
     local frame, open = _G.QuestMapFrame, _G.QuestMapFrame_ShowQuestDetails
     if type(frame) ~= "table" or type(open) ~= "function" then return false end
     local details = frame.DetailsFrame
+    local questMap = _G.GetQuestUiMapID
     local state = {
         questID = questID,
         inLog = addon.InQuestLog(_G, questID),
@@ -99,10 +104,36 @@ local function OpenQuestDetails(questID)
         detailsQuestID = type(details) == "table" and details:IsVisible() and details.questID or nil,
         inCombat = InCombatLockdown(),
         gamepadUI = GamepadUI(),
+        questMapID = type(questMap) == "function" and questMap(questID) or nil,
+        viewedMapID = WorldMapFrame:GetMapID(),
     }
     if not addon.ShouldOpenDetails(_G, state) then return false end
+    openedDetails = questID
     open(questID)
     return true
+end
+
+local regen -- waits for combat to end, to go back from the details page then
+local function CloseDetails()
+    local opened = openedDetails
+    if not opened then return end
+    if InCombatLockdown() then
+        if not regen then
+            regen = CreateFrame("Frame")
+            regen:SetScript("OnEvent", function(self)
+                self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+                -- (a card reopened meanwhile goes back when it closes)
+                if not (card and card:IsShown()) then CloseDetails() end
+            end)
+        end
+        regen:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
+    openedDetails = nil
+    local frame, back = _G.QuestMapFrame, _G.QuestMapFrame_ReturnFromQuestDetails
+    local details = type(frame) == "table" and frame.DetailsFrame
+    if type(details) ~= "table" or type(back) ~= "function" then return end
+    if addon.ShouldCloseDetails(_G, opened, details:IsShown(), details.questID) then pcall(back) end
 end
 
 local function ShowInQuestLog(questID)
@@ -124,6 +155,7 @@ local function Card()
         card:HookScript("OnHide", function()
             markedQuest = nil
             MarkLogRow()
+            CloseDetails()
         end)
     end
     return card
