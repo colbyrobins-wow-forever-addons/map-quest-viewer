@@ -24,6 +24,28 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-15: Clicking a map quest opens its details (out of combat)
+
+- User chose to try opening the details page despite the taint risk. Out of
+  combat, a click that opens the card also calls
+  `QuestMapFrame_ShowQuestDetails` for a quest in the log, when the quest log
+  panel is showing and isn't already on that quest. Never in combat, never
+  with the gamepad UI (`InputUtil.IsGamepadUIEnabled`; Questie reports a
+  crash). Otherwise, and if the call fails, the scroll and outline below
+  apply.
+- Known risk: the details page stays open after the card closes. Per
+  Polestar, quest pins drawn in combat while an addon-opened page is open get
+  blocked, and Blizzard may move the map to the quest's map (for a completed
+  quest, possibly the turn-in zone).
+- Local: `scripts/check.ps1` passed (luacheck, Lua tests, TOC check), with
+  new regression tests; `git diff --check` clean.
+- In-game: pending. Check that a click opens the quest's details, with
+  Blizzard's map and with OpenMap; then enter combat with a details page
+  still open and watch for "Interface action failed because of an AddOn" or
+  quest pins that stop responding; check that combat clicks scroll and
+  outline instead.
+- No version change (TOC stays 0.2.1).
+
 ## 2026-12-15: Clicking a map quest shows it in the quest list
 
 - User asked that clicking a quest on the map takes the quest log to that

@@ -31,12 +31,14 @@ function addon.SaveCardPosition(frame)
     MapQuestViewerDB.position = { point = point, relativePoint = relativePoint, x = x, y = y }
 end
 
--- The card's quest in Blizzard's quest list beside the map: its row scrolled
--- into view and outlined while the card shows it. Only the list's own scroll
--- frame is moved; the quest's details page is never opened from here, since
--- Blizzard's openers called from addon code taint the map (pins blocked in
--- combat). A quest under a collapsed zone header, or a list not showing (the
--- panel closed, or another quest's details open), is left alone.
+-- The card's quest in Blizzard's quest list beside the map. Out of combat its
+-- details page opens there (QuestMapFrame_ShowQuestDetails). Called from addon
+-- code that taints the map: Polestar and Questie report quest pins blocked in
+-- combat while such a page stays open, so it is never opened in combat, nor
+-- with the gamepad UI (Questie: a crash). Otherwise, its row in the list is
+-- scrolled into view and outlined while the card shows it. A quest under a
+-- collapsed zone header, or a list not showing (the panel closed, or another
+-- quest's details open), is left alone.
 local markedQuest, logMark
 
 local function QuestLogRow(questID)
@@ -79,8 +81,37 @@ local function ScrollLogTo(row, scroll)
     if offset then scroll:SetVerticalScroll(offset) end
 end
 
+local function GamepadUI()
+    local input = _G.InputUtil
+    if type(input) ~= "table" or type(input.IsGamepadUIEnabled) ~= "function" then return false end
+    local ok, on = pcall(input.IsGamepadUIEnabled)
+    return ok and on == true
+end
+
+local function OpenQuestDetails(questID)
+    local frame, open = _G.QuestMapFrame, _G.QuestMapFrame_ShowQuestDetails
+    if type(frame) ~= "table" or type(open) ~= "function" then return false end
+    local details = frame.DetailsFrame
+    local state = {
+        questID = questID,
+        inLog = addon.InQuestLog(_G, questID),
+        logShown = frame:IsVisible(),
+        detailsQuestID = type(details) == "table" and details:IsVisible() and details.questID or nil,
+        inCombat = InCombatLockdown(),
+        gamepadUI = GamepadUI(),
+    }
+    if not addon.ShouldOpenDetails(_G, state) then return false end
+    open(questID)
+    return true
+end
+
 local function ShowInQuestLog(questID)
     markedQuest = questID
+    local ok, opened = pcall(OpenQuestDetails, questID)
+    if ok and opened then
+        MarkLogRow()
+        return
+    end
     local row, scroll = QuestLogRow(questID)
     if row then pcall(ScrollLogTo, row, scroll) end
     MarkLogRow()

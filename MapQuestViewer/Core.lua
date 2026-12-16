@@ -85,6 +85,21 @@ function addon.ScrollToShowRow(offset, view, range, rowTop, rowHeight)
     return target ~= offset and target or nil
 end
 
+-- Whether a quest is in the player's quest log.
+function addon.InQuestLog(env, questID)
+    local log = type(env.C_QuestLog) == "table" and env.C_QuestLog or {}
+    return ValidQuestID(Clean(env, Call(log.GetLogIndexForQuestID, questID))) ~= nil
+end
+
+-- Whether a map click should open the quest's details page in the quest log
+-- beside the map. state: questID, inLog, logShown (the quest log panel is
+-- showing), detailsQuestID (whose details already show), inCombat, gamepadUI.
+function addon.ShouldOpenDetails(env, state)
+    if state.inCombat or state.gamepadUI or not state.inLog or not state.logShown then return false end
+    local questID = ValidQuestID(state.questID)
+    return questID ~= nil and Clean(env, state.detailsQuestID) ~= questID
+end
+
 -- Whether a click on a map quest pin should show the quest card.
 -- state: enabled, button, modified (Shift, Ctrl or Alt held), questID.
 function addon.ShouldShowCard(state)

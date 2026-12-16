@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Clicking a quest icon on the map now also scrolls the quest list beside the
-  map to that quest and outlines it while its card is open. Quests under a
-  collapsed zone header, and a list that isn't showing, are left as they are.
+- Clicking a quest icon on the map now also opens that quest's details in the
+  quest log beside the map. In combat, with the controller interface, or when
+  the details can't open, the quest list scrolls to the quest instead and
+  outlines it while its card is open. Quests under a collapsed zone header,
+  and a quest log that isn't showing, are left as they are.
 
 ## 0.2.1 - 2026-12-13
 
