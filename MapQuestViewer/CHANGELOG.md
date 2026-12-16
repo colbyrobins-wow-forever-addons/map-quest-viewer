@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Clicking a quest icon on the map now also scrolls the quest list beside the
+  map to that quest and outlines it while its card is open. Quests under a
+  collapsed zone header, and a list that isn't showing, are left as they are.
+
 ## 0.2.1 - 2026-12-13
 
 - Works with a controller: pressing A on a quest icon opens the quest card,

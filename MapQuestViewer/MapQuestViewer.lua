@@ -1,6 +1,6 @@
 -- Map Quest Viewer: clicking a quest's icon on the world map shows a card with
 -- that quest's objectives and rewards. Click other icons to switch quests.
--- Blizzard's quest panel is left alone.
+-- The clicked quest's row in Blizzard's quest list is scrolled into view.
 local addonName, addon = ...
 
 local PIN_TEMPLATE = "QuestPinTemplate"
@@ -31,10 +31,69 @@ function addon.SaveCardPosition(frame)
     MapQuestViewerDB.position = { point = point, relativePoint = relativePoint, x = x, y = y }
 end
 
+-- The card's quest in Blizzard's quest list beside the map: its row scrolled
+-- into view and outlined while the card shows it. Only the list's own scroll
+-- frame is moved; the quest's details page is never opened from here, since
+-- Blizzard's openers called from addon code taint the map (pins blocked in
+-- combat). A quest under a collapsed zone header, or a list not showing (the
+-- panel closed, or another quest's details open), is left alone.
+local markedQuest, logMark
+
+local function QuestLogRow(questID)
+    local scroll = _G.QuestScrollFrame
+    local pool = type(scroll) == "table" and scroll.titleFramePool
+    if type(pool) ~= "table" or type(pool.EnumerateActive) ~= "function" then return nil end
+    for row in pool:EnumerateActive() do
+        if addon.QuestIDFromLogRow(_G, row) == questID and row:IsVisible() then return row, scroll end
+    end
+    return nil
+end
+
+-- Rows are reused as the list redraws: put the outline on whichever row has the quest now.
+local function MarkLogRow()
+    if logMark then logMark:Hide() end
+    local row = markedQuest and QuestLogRow(markedQuest)
+    if not row then return end
+    if not logMark then
+        logMark = CreateFrame("Frame")
+        local glow = logMark:CreateTexture(nil, "OVERLAY")
+        glow:SetAllPoints()
+        glow:SetTexture("Interface\\QuestFrame\\UI-QuestLogTitleHighlight")
+        glow:SetBlendMode("ADD")
+        glow:SetVertexColor(1, 0.82, 0, 0.6)
+    end
+    logMark:SetParent(row)
+    logMark:ClearAllPoints()
+    logMark:SetAllPoints(row)
+    logMark:SetFrameLevel(row:GetFrameLevel() + 1)
+    logMark:Show()
+end
+
+local function ScrollLogTo(row, scroll)
+    local contents = scroll.Contents or (scroll.GetScrollChild and scroll:GetScrollChild())
+    if not (contents and scroll.SetVerticalScroll) then return end
+    local listTop, rowTop = contents:GetTop(), row:GetTop()
+    if not (listTop and rowTop) then return end
+    local offset = addon.ScrollToShowRow(scroll:GetVerticalScroll(), scroll:GetHeight(),
+        scroll:GetVerticalScrollRange(), listTop - rowTop, row:GetHeight())
+    if offset then scroll:SetVerticalScroll(offset) end
+end
+
+local function ShowInQuestLog(questID)
+    markedQuest = questID
+    local row, scroll = QuestLogRow(questID)
+    if row then pcall(ScrollLogTo, row, scroll) end
+    MarkLogRow()
+end
+
 local function Card()
     if not card then
         card = addon.CreateCard(WorldMapFrame)
         PlaceCard()
+        card:HookScript("OnHide", function()
+            markedQuest = nil
+            MarkLogRow()
+        end)
     end
     return card
 end
@@ -49,6 +108,7 @@ local function ShowQuest(questID, button, modified)
         c:Hide()
     else
         c:ShowQuest(questID)
+        ShowInQuestLog(questID)
     end
 end
 
@@ -165,8 +225,12 @@ local function OnLogRowEnter(row)
     if questID and addon.AddRewardsToTooltip(GameTooltip, questID) then GameTooltip:Show() end
 end
 
-local logRowHooked = false
+local logRowHooked, logUpdateHooked = false, false
 local function HookLogRows()
+    if not logUpdateHooked and type(_G.QuestLogQuests_Update) == "function" then
+        logUpdateHooked = true
+        hooksecurefunc("QuestLogQuests_Update", MarkLogRow)
+    end
     if logRowHooked or type(_G.QuestMapLogTitleButton_OnEnter) ~= "function" then return end
     logRowHooked = true
     hooksecurefunc("QuestMapLogTitleButton_OnEnter", OnLogRowEnter)

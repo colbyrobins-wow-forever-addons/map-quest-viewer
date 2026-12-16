@@ -70,6 +70,21 @@ function addon.QuestIDFromLogRow(env, row)
     return type(row) == "table" and ValidQuestID(Clean(env, row.questID)) or nil
 end
 
+-- The scroll offset that brings a list row into view, or nil when it is
+-- already fully shown (or nothing can be worked out). offset: the current
+-- scroll; view: the visible height; range: the most the list scrolls;
+-- rowTop: the row's distance below the list's top; rowHeight: its height.
+-- A row out of view lands a third of the way down, so its neighbors show too.
+function addon.ScrollToShowRow(offset, view, range, rowTop, rowHeight)
+    local values = { offset, view, range, rowTop, rowHeight }
+    for i = 1, 5 do
+        if type(values[i]) ~= "number" or values[i] ~= values[i] then return nil end
+    end
+    if rowTop >= offset and rowTop + rowHeight <= offset + view then return nil end
+    local target = math.max(0, math.min(rowTop - view / 3, math.max(range, 0)))
+    return target ~= offset and target or nil
+end
+
 -- Whether a click on a map quest pin should show the quest card.
 -- state: enabled, button, modified (Shift, Ctrl or Alt held), questID.
 function addon.ShouldShowCard(state)

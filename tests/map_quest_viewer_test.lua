@@ -142,6 +142,15 @@ assert(addon.IsClick(100, 100, 104, 97) == true)
 assert(addon.IsClick(100, 100, 130, 100) == false, "A drag across the map is not a click")
 assert(addon.IsClick(nil, 100, 100, 100) == false)
 
+-- Scrolling a list row into view: rows already in view stay put.
+assert(addon.ScrollToShowRow(0, 300, 600, 100, 20) == nil, "A row in view stays put")
+assert(addon.ScrollToShowRow(0, 300, 600, 400, 20) == 300, "A row below lands a third of the way down")
+assert(addon.ScrollToShowRow(400, 300, 600, 100, 20) == 0, "A row above scrolls back, not past the top")
+assert(addon.ScrollToShowRow(0, 300, 200, 480, 20) == 200, "Never past the end")
+assert(addon.ScrollToShowRow(0, 300, 600, 290, 20) == 190, "A row cut off at the bottom counts as out of view")
+assert(addon.ScrollToShowRow(0, 300, 0, 100, 20) == nil, "A list too short to scroll")
+assert(addon.ScrollToShowRow(nil, 300, 600, 400, 20) == nil and addon.ScrollToShowRow(0, 300, 600, 0 / 0, 20) == nil)
+
 -- Wiring and the card, with a stubbed client. Unknown frame methods are no-ops.
 local frames = {}
 local function Frame(kind, name)
@@ -156,14 +165,19 @@ local function Frame(kind, name)
     end
     function f:IsShown() return self.shown end
     function f:IsVisible() return self.shown end
-    function f:Show() self.shown = true if self.scripts.OnShow then self.scripts.OnShow(self) end end
-    function f:Hide() self.shown = false if self.scripts.OnHide then self.scripts.OnHide(self) end end
+    local function Run(self, n)
+        if self.scripts[n] then self.scripts[n](self) end
+        if self.hooks[n] then self.hooks[n](self) end
+    end
+    function f:Show() self.shown = true Run(self, "OnShow") end
+    function f:Hide() self.shown = false Run(self, "OnHide") end
     function f:SetText(t) self.text = t end
     function f:GetStringHeight() return 12 end
     function f:SetHeight(h) self.height = h end
     function f:SetPoint(...) self.points[#self.points + 1] = { ... } end
     function f:ClearAllPoints() self.points = {} end
     function f:GetPoint() return "CENTER", nil, "CENTER", 15, -20 end
+    function f:SetParent(p) self.parent = p end
     function f:CreateFontString() return Frame("FontString") end
     function f:CreateTexture() return Frame("Texture") end
     frames[#frames + 1] = f
@@ -429,5 +443,71 @@ WorldMapFrame.shown = false
 PressA()
 assert(not card.shown, "Nothing happens with the map closed")
 WorldMapFrame.shown = true
+
+-- The clicked quest's row in Blizzard's quest list beside the map: scrolled
+-- into view and outlined while the card shows it.
+local logRows = {}
+local function LogRow(questID, top)
+    local r = Frame("Button")
+    r.questID, r.top = questID, top
+    function r:GetTop() return self.top end
+    function r:GetHeight() return 20 end
+    function r:GetFrameLevel() return 5 end
+    logRows[#logRows + 1] = r
+    return r
+end
+local logUpdates = 0
+QuestLogQuests_Update = function() logUpdates = logUpdates + 1 end
+QuestScrollFrame = Frame("ScrollFrame")
+QuestScrollFrame.offset = 0
+QuestScrollFrame.Contents = { GetTop = function() return 1000 end }
+QuestScrollFrame.titleFramePool = { EnumerateActive = function()
+    local i = 0
+    return function() i = i + 1 return logRows[i] end
+end }
+function QuestScrollFrame:GetVerticalScroll() return self.offset end
+function QuestScrollFrame:SetVerticalScroll(v) self.offset = v end
+function QuestScrollFrame:GetHeight() return 300 end
+function QuestScrollFrame:GetVerticalScrollRange() return 600 end
+local function Mark()
+    for _, f in ipairs(frames) do
+        if rawget(f, "parent") and f.parent.questID and f.shown then return f.parent end
+    end
+end
+LogRow(42, 990)
+local row100 = LogRow(100, 1000 - 450)
+WorldMapFrame.hooks.OnShow(WorldMapFrame)
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(card.shown and card.questID == 100)
+assert(QuestScrollFrame.offset == 350, "The quest's row is scrolled into view: " .. QuestScrollFrame.offset)
+assert(Mark() == row100, "The quest's row is outlined")
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(not card.shown and Mark() == nil, "Closing the card clears the outline")
+
+-- The list redraws (rows reused): the outline follows the quest.
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+row100.questID, logRows[1].questID = 42, 100
+QuestLogQuests_Update()
+assert(logUpdates == 1, "Blizzard's list update still runs")
+assert(Mark() == logRows[1], "The outline moves to the quest's new row")
+QuestScrollFrame.offset = 0
+card:Hide()
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(QuestScrollFrame.offset == 0, "A row already in view is not scrolled to")
+card:Hide()
+
+-- A quest not in the list (or under a collapsed header), or a hidden list.
+pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
+assert(card.shown and card.questID == 999 and Mark() == nil, "No row, no outline; the card still shows")
+card:Hide()
+for _, r in ipairs(logRows) do r.shown = false end
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(card.shown and Mark() == nil and QuestScrollFrame.offset == 0, "A hidden list is left alone")
+card:Hide()
+for _, r in ipairs(logRows) do r.shown = true end
+QuestScrollFrame.GetVerticalScrollRange = function() error("broken") end
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(card.shown and Mark() == logRows[1], "A scroll frame that fails still gets the outline")
+card:Hide()
 
 print("map_quest_viewer tests passed")

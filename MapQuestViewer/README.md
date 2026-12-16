@@ -3,7 +3,8 @@
 Open the world map and left-click a quest's icon: a small card shows that
 quest's objectives and progress, whether it is ready to turn in, and its
 rewards (XP, money, items, and item choices). Click another icon to switch
-quests. Blizzard's quest list on the right stays as it is.
+quests. The quest list on the right scrolls to the clicked quest and outlines
+it while the card is open.
 
 - Objectives update live while the card is open, and turn green when done.
 - Hover a reward to see its item tooltip.

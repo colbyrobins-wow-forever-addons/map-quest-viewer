@@ -24,6 +24,28 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-15: Clicking a map quest shows it in the quest list
+
+- User asked that clicking a quest on the map takes the quest log to that
+  quest. When a click opens the card, the quest's row in Blizzard's quest
+  list beside the map (`QuestScrollFrame.titleFramePool`) is scrolled into
+  view (`SetVerticalScroll` on the list's own scroll frame) and outlined
+  until the card closes or switches. The outline follows the quest when the
+  list redraws (post-hook on `QuestLogQuests_Update`).
+- Deliberately not done: opening the quest's details page. Questie and
+  Polestar note that `QuestMapFrame_ShowQuestDetails` /
+  `QuestMapFrame_OpenToQuestDetails` called from addon code taint the map on
+  Forever, and quest pins then get blocked in combat. Collapsed zone headers
+  are not expanded, and a closed panel is not opened.
+- Local: `scripts/check.ps1` passed (luacheck, Lua tests, TOC check), with
+  new regression tests; `git diff --check` clean. The test stub's Show/Hide
+  now also run `HookScript` hooks, as the client does.
+- In-game: pending. Check the scroll and outline on Blizzard's map and with
+  OpenMap's quest log, with a long list (quest far down), that the outline
+  clears on closing the card, and that no "blocked action" or taint warnings
+  appear afterwards, in or out of combat.
+- No version change (TOC stays 0.2.1).
+
 ## 2026-12-10: Carried forward (0.1.0 to 0.2.0)
 
 - In-game: the card, ready state, item rewards, and the close-map fix are
