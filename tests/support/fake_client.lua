@@ -1,0 +1,637 @@
+-- A small stand-in for the WoW Forever client, for tests that use the addon the
+-- way a player does. The map, quest log and quest icons follow the behavior of
+-- the client's own code (QuestMapFrame.lua, QuestDataProvider.lua,
+-- Blizzard_MapCanvas.lua and POIButton.lua), rewritten here in short.
+--
+-- It is strict, so mistakes show: a frame method it doesn't know is an error,
+-- errors the addon catches with pcall are kept in client.swallowed, and addon
+-- code setting up map pins in combat is kept in client.blocked. It does not
+-- model taint carried by values the addon wrote, so only the game can show
+-- those "blocked action" errors.
+local FakeClient = {}
+FakeClient.__index = FakeClient
+
+local ADDON = "MapQuestViewer"
+local ROW, VIEW, LIST_TOP = 20, 100, 1000 -- quest list: row height, visible height, top on screen
+
+-- options: quests (in quest log order), saved (saved variables), map,
+-- eventsFirst (whether queued game events arrive before C_Timer.After(0)),
+-- childrenHideFirst (whether a closing window's parts get OnHide before it
+-- does), openMap, gamepad.
+function FakeClient.New(options)
+    local client = setmetatable({
+        quests = {}, map = options.map, eventsFirst = options.eventsFirst,
+        childrenHideFirst = options.childrenHideFirst, gamepad = options.gamepad or false,
+        combat = false, insecure = false, collapsed = false, modifiers = {}, cursor = { 500, 500 }, foci = {},
+        frames = {}, timers = {}, events = {}, chat = {}, swallowed = {}, blocked = {},
+    }, FakeClient)
+    for i, quest in ipairs(options.quests) do
+        client.quests[i] = {}
+        for k, v in pairs(quest) do client.quests[i][k] = v end
+    end
+    client:BuildWidgets()
+    client:BuildQuestApi()
+    client:BuildWorldMap()
+    client:BuildSettings()
+    if options.openMap then client:BuildOpenMap() end
+    client:LoadAddon(options.saved)
+    return client
+end
+
+-- Runs fn as the addon (insecure) or as Blizzard's code.
+function FakeClient:RunAs(insecure, fn, ...)
+    local before = self.insecure
+    self.insecure = insecure
+    local result = fn(...)
+    self.insecure = before
+    return result
+end
+
+function FakeClient:Quest(id)
+    for i, quest in ipairs(self.quests) do if quest.id == id then return quest, i end end
+end
+
+---------------------------------------------------------------- frames
+
+function FakeClient:Fire(frame, name, ...)
+    for _, script in ipairs(frame.scripts[name] or {}) do
+        self:RunAs(script.insecure, script.fn, frame, ...)
+    end
+end
+
+function FakeClient:BuildWidgets()
+    local client = self
+    local Methods = {}
+
+    local function Cascade(frame, name)
+        local childrenFirst = name == "OnHide" and client.childrenHideFirst
+        if not childrenFirst then client:Fire(frame, name) end
+        for _, child in ipairs(frame.children) do
+            if child.shown then Cascade(child, name) end
+        end
+        if childrenFirst then client:Fire(frame, name) end
+    end
+    local function SetShown(frame, shown)
+        local was = frame:IsVisible()
+        frame.shown = shown
+        if was ~= frame:IsVisible() then Cascade(frame, shown and "OnShow" or "OnHide") end
+    end
+
+    function Methods:IsShown() return self.shown end
+    function Methods:IsVisible() return self.shown and (self.parent == nil or self.parent:IsVisible()) end
+    function Methods:Show() SetShown(self, true) end
+    function Methods:Hide() SetShown(self, false) end
+    function Methods:GetParent() return self.parent end
+    function Methods:SetParent(parent)
+        for i, child in ipairs(self.parent and self.parent.children or {}) do
+            if child == self then table.remove(self.parent.children, i) break end
+        end
+        self.parent = parent
+        table.insert(parent.children, self)
+    end
+    function Methods:HasScript(name) return name ~= "OnClick" or self.kind == "Button" end
+    function Methods:SetScript(name, fn)
+        self.scripts[name] = fn and { { fn = fn, insecure = client.insecure } } or nil
+    end
+    function Methods:HookScript(name, fn)
+        self.scripts[name] = self.scripts[name] or {}
+        table.insert(self.scripts[name], { fn = fn, insecure = client.insecure })
+    end
+    function Methods:RegisterEvent(event) self.events[event] = true end
+    function Methods:UnregisterEvent(event) self.events[event] = nil end
+    function Methods:SetText(text) self.text = text end
+    function Methods:GetStringHeight() return 12 end
+    function Methods:SetHeight(height) self.height = height end
+    function Methods:GetHeight() return self.height end
+    function Methods:SetPoint(...) self.point = { ... } end
+    function Methods:ClearAllPoints() self.point = nil end
+    function Methods:GetPoint() return unpack(self.point) end
+    function Methods:StopMovingOrSizing()
+        self.point = { "TOPLEFT", client.env.UIParent, "TOPLEFT", client.cursor[1], client.cursor[2] }
+    end
+    function Methods:GetFrameLevel() return 1 end
+    function Methods:CreateFontString() return client:CreateFrame("FontString", nil, self) end
+    function Methods:CreateTexture() return client:CreateFrame("Texture", nil, self) end
+    -- Looks only: accepted and ignored.
+    for _, name in ipairs({ "SetSize", "SetWidth", "SetAllPoints", "SetFrameStrata", "SetFrameLevel",
+        "SetClampedToScreen", "EnableMouse", "SetMovable", "RegisterForDrag", "StartMoving", "SetJustifyH",
+        "SetFontObject", "SetTextColor", "SetTexture", "SetBlendMode", "SetVertexColor" }) do
+        Methods[name] = function() end
+    end
+    self.frameMeta = { __index = Methods }
+
+    -- The addon's globals: plain Lua and what is set here, nothing else.
+    local env = setmetatable({}, { __index = _G })
+    self.env = env
+    env._G = env
+    env.pcall = function(...)
+        local results = { pcall(...) }
+        if not results[1] then table.insert(client.swallowed, tostring(results[2])) end
+        return unpack(results, 1, table.maxn(results))
+    end
+    env.CreateFrame = function(...) return client:CreateFrame(...) end
+    env.UIParent = self:CreateFrame("Frame")
+    env.hooksecurefunc = function(target, name, hook)
+        if type(target) == "string" then target, name, hook = env, target, name end
+        local original = target[name]
+        assert(type(original) == "function", "hooksecurefunc: no function " .. tostring(name))
+        target[name] = function(...)
+            local results = { original(...) }
+            client:RunAs(true, hook, ...)
+            return unpack(results, 1, table.maxn(results))
+        end
+    end
+    env.C_Timer = { After = function(_, fn) table.insert(client.timers, { fn = fn, insecure = client.insecure }) end }
+    env.InCombatLockdown = function() return client.combat end
+    env.IsShiftKeyDown = function() return client.modifiers.shift or false end
+    env.IsControlKeyDown = function() return client.modifiers.ctrl or false end
+    env.IsAltKeyDown = function() return client.modifiers.alt or false end
+    env.GetCursorPosition = function() return client.cursor[1], client.cursor[2] end
+    env.GetMouseFoci = function() return client.foci end
+    env.InputUtil = { IsGamepadUIEnabled = function() return client.gamepad end }
+    env.SlashCmdList = {}
+    env.DEFAULT_CHAT_FRAME = { AddMessage = function(_, text) table.insert(client.chat, text) end }
+
+    local tooltip = { lines = {}, shown = false }
+    env.GameTooltip = tooltip
+    function tooltip:SetOwner(owner) self.owner, self.lines = owner, {} end
+    function tooltip:GetOwner() return self.owner end
+    function tooltip:IsShown() return self.shown end
+    function tooltip:Show() self.shown = true end
+    function tooltip:Hide() self.shown, self.owner = false, nil end
+    function tooltip:AddLine(text) table.insert(self.lines, text) end
+    function tooltip:SetItemByID(id) self.lines = { "item " .. id } end
+end
+
+function FakeClient:CreateFrame(kind, name, parent, template)
+    local frame = setmetatable({
+        kind = kind, shown = true, scripts = {}, events = {}, children = {}, template = template,
+        byAddon = self.insecure,
+    }, self.frameMeta)
+    if parent then frame:SetParent(parent) end
+    if template == "UIPanelCloseButton" then
+        frame.scripts.OnClick = { { fn = function(button) button:GetParent():Hide() end, insecure = false } }
+    end
+    table.insert(self.frames, frame)
+    if name then self.env[name] = frame end
+    return frame
+end
+
+-- A game event, to every frame registered for it.
+function FakeClient:SendEvent(event, ...)
+    local listeners = {}
+    for _, frame in ipairs(self.frames) do if frame.events[event] then table.insert(listeners, frame) end end
+    for _, frame in ipairs(listeners) do self:Fire(frame, "OnEvent", event, ...) end
+end
+
+function FakeClient:QueueEvent(event) table.insert(self.events, event) end
+
+-- Lets the game draw frames until nothing is waiting.
+function FakeClient:NextFrames()
+    local function Events()
+        local events = self.events
+        self.events = {}
+        for _, event in ipairs(events) do self:SendEvent(event) end
+    end
+    local function Timers()
+        local timers = self.timers
+        self.timers = {}
+        for _, timer in ipairs(timers) do self:RunAs(timer.insecure, timer.fn) end
+    end
+    for _ = 1, 20 do
+        if #self.events == 0 and #self.timers == 0 then return end
+        if self.eventsFirst then Events() Timers() else Timers() Events() end
+    end
+    error("The client never settles: events or timers keep coming")
+end
+
+---------------------------------------------------------------- quests
+
+function FakeClient:BuildQuestApi()
+    local client, env = self, self.env
+    env.C_QuestLog = {
+        GetLogIndexForQuestID = function(id) return (select(2, client:Quest(id))) end,
+        GetInfo = function(i)
+            local q = client.quests[i]
+            return q and { title = q.title, level = q.level, questID = q.id }
+        end,
+        GetTitleForQuestID = function(id) local q = client:Quest(id) return q and q.title end,
+        IsComplete = function(id) local q = client:Quest(id) return q ~= nil and q.complete == true end,
+        IsFailed = function() return false end,
+        GetQuestObjectives = function(id)
+            local q = client:Quest(id)
+            return q and { { text = q.have .. "/" .. q.need .. " " .. q.objective, finished = q.have >= q.need } }
+        end,
+    }
+    -- The change is announced by an event that comes later, not inside the call.
+    env.C_SuperTrack = { SetSuperTrackedQuestID = function(id)
+        if client.superTracked == id then return end
+        client.superTracked = id
+        client:QueueEvent("SUPER_TRACKING_CHANGED")
+    end }
+    env.GetQuestUiMapID = function(id) local q = client:Quest(id) return q and (q.turnInMap or q.map) or 0 end
+    env.GetQuestLogQuestText = function(i) return "", client.quests[i] and "About " .. client.quests[i].title end
+    env.GetQuestLogRewardXP = function(id) local q = client:Quest(id) return q and q.xp or 0 end
+    env.GetQuestLogRewardMoney = function() return 0 end
+    env.GetNumQuestLogRewards = function(id) local q = client:Quest(id) return q and q.item and 1 or 0 end
+    env.GetQuestLogRewardInfo = function(_, id) return client:Quest(id).item, "icon", 1, 2, true, 5000 + id end
+    env.GetNumQuestLogChoices = function() return 0 end
+end
+
+---------------------------------------------------------------- world map and quest log
+
+function FakeClient:BuildWorldMap()
+    local client, env = self, self.env
+    local map = self:CreateFrame("Frame")
+    env.WorldMapFrame = map
+    map.shown = false
+    map.ScrollContainer = self:CreateFrame("Frame", nil, map)
+    local active, free = {}, {}
+
+    function map:GetMapID() return client.map end
+    function map:EnumeratePinsByTemplate(template)
+        local i = 0
+        return function()
+            repeat i = i + 1 until not active[i] or active[i].template == template
+            return active[i]
+        end
+    end
+    function map:AcquirePin(template)
+        if client.insecure and client.combat then table.insert(client.blocked, "AcquirePin") end
+        local pin = table.remove(free)
+        if not pin then
+            pin = client:CreateFrame("Button", nil, map.ScrollContainer)
+            pin.template = template
+            function pin:GetQuestID() return self.questID end
+        end
+        pin:Show()
+        table.insert(active, pin)
+        return pin
+    end
+    function map:GetHoveredPin() return client.hoveredPin end
+    function map:NavigateToGamepadCursor()
+        if client.hoveredPin then client:ClickBlizzardPin(client.hoveredPin, "LeftButton") end
+    end
+
+    local log = self:CreateFrame("Frame", nil, map)
+    env.QuestMapFrame = log
+    local details = self:CreateFrame("Frame", nil, log)
+    log.DetailsFrame, details.shown = details, false
+
+    -- The quest icons: with a quest's details open, only that quest's.
+    local provider = {}
+    map.dataProviders = { [provider] = true }
+    function provider:GetPinTemplate() return "QuestPinTemplate" end
+    function provider:RefreshAllData()
+        for _, pin in ipairs(active) do pin:Hide() table.insert(free, pin) end
+        active = {}
+        local focused = details.questID
+        for _, quest in ipairs(client.quests) do
+            if quest.map == client.map and (not focused or focused == quest.id) then
+                local pin = map:AcquirePin(self:GetPinTemplate())
+                pin.questID, pin.selected = quest.id, client.superTracked == quest.id
+            end
+        end
+    end
+    local onFocus -- the refresh as it was when the map opened: registered then, as a callback
+    local function FocusChanged() if onFocus then onFocus(provider) end end
+
+    -- The quest list. Each redraw may give a quest a different row, as a frame pool does.
+    local scroll = self:CreateFrame("ScrollFrame", nil, log)
+    env.QuestScrollFrame = scroll
+    scroll.offset, scroll.height = 0, VIEW
+    scroll.Contents = self:CreateFrame("Frame", nil, scroll)
+    function scroll.Contents:GetTop() return LIST_TOP + scroll.offset end
+    function scroll:GetVerticalScroll() return self.offset end
+    function scroll:GetVerticalScrollRange() return math.max(0, #client.quests * ROW - VIEW) end
+    function scroll:SetVerticalScroll(offset)
+        assert(offset >= 0 and offset <= self:GetVerticalScrollRange(), "Scrolled past the list's end")
+        self.offset = offset
+    end
+    local rows, flip = {}, false
+    scroll.titleFramePool = { EnumerateActive = function()
+        local i = 0
+        return function()
+            repeat i = i + 1 until not rows[i] or rows[i].shown
+            return rows[i]
+        end
+    end }
+    local function Row(slot)
+        for n = #rows + 1, slot do
+            rows[n] = client:CreateFrame("Button", nil, scroll.Contents)
+            rows[n].shown, rows[n].height = false, ROW
+            rows[n].GetTop = function(self) return scroll.Contents:GetTop() - (self.line - 1) * ROW end
+        end
+        return rows[slot]
+    end
+    env.QuestLogQuests_Update = function()
+        for _, row in ipairs(rows) do row:Hide() end
+        if client.collapsed then return end
+        flip = not flip
+        for i, quest in ipairs(client.quests) do
+            local row = Row(flip and i or #client.quests + 1 - i)
+            row.questID, row.line = quest.id, i
+            row:Show()
+        end
+    end
+    env.QuestMapLogTitleButton_OnEnter = function(row)
+        env.GameTooltip:SetOwner(row)
+        env.GameTooltip:AddLine(client:Quest(row.questID).title)
+        env.GameTooltip:Show()
+    end
+
+    -- The details page.
+    function client:SetMap(id)
+        if self.map == id then return end
+        self.map = id
+        if details.questMapID and details.questMapID ~= id then env.QuestMapFrame_CloseQuestDetails() end
+        provider:RefreshAllData()
+    end
+    env.QuestMapFrame_ShowQuestDetails = function(questID)
+        details.questID = questID
+        FocusChanged()
+        scroll:Hide()
+        details:Show()
+        details.returnMapID = details.returnMapID or client.map
+        details.questMapID = env.GetQuestUiMapID(questID)
+        if details.questMapID ~= 0 then client:SetMap(details.questMapID) end
+    end
+    local function UpdateAll()
+        if not map:IsShown() then return end
+        if details.questID then env.QuestMapFrame_ShowQuestDetails(details.questID) else env.QuestLogQuests_Update() end
+    end
+    env.QuestMapFrame_CloseQuestDetails = function()
+        scroll:Show()
+        details:Hide()
+        details.questID = nil
+        FocusChanged()
+        details.returnMapID, details.questMapID = nil, nil
+        UpdateAll()
+    end
+    env.QuestMapFrame_ReturnFromQuestDetails = function()
+        if details.returnMapID then client:SetMap(details.returnMapID) end
+        env.QuestMapFrame_CloseQuestDetails()
+    end
+
+    map:SetScript("OnShow", function()
+        onFocus = provider.RefreshAllData
+        provider:RefreshAllData()
+        UpdateAll()
+    end)
+    map:SetScript("OnHide", function() onFocus = nil end)
+    local watcher = self:CreateFrame("Frame")
+    watcher:RegisterEvent("QUEST_LOG_UPDATE")
+    watcher:RegisterEvent("SUPER_TRACKING_CHANGED")
+    watcher:SetScript("OnEvent", function(_, event)
+        if event == "SUPER_TRACKING_CHANGED" then
+            if details:IsShown() and client.superTracked ~= details.questID and not client.gamepad then
+                env.QuestMapFrame_CloseQuestDetails()
+            end
+        elseif details.questID and not client:Quest(details.questID) then
+            env.QuestMapFrame_ReturnFromQuestDetails()
+        else
+            UpdateAll()
+        end
+        if map:IsShown() then provider:RefreshAllData() end
+    end)
+end
+
+-- Blizzard's own handling of a click on its quest icon (POIButtonMixin:OnClick):
+-- follow the quest, or stop following it if it already was.
+function FakeClient:ClickBlizzardPin(pin, button)
+    if button ~= "LeftButton" or self.modifiers.shift then return end
+    self.env.C_SuperTrack.SetSuperTrackedQuestID(not pin.selected and pin.questID or nil)
+end
+
+---------------------------------------------------------------- settings, OpenMap, loading
+
+function FakeClient:BuildSettings()
+    local client = self
+    self.env.Settings = {
+        VarType = { Boolean = "boolean" },
+        RegisterVerticalLayoutCategory = function(name) return { name = name, boxes = {} } end,
+        RegisterAddOnSetting = function(_, _, key, db, _, name, default)
+            if db[key] == nil then db[key] = default end
+            local setting = { name = name }
+            function setting:SetValueChangedCallback(fn) self.changed = fn end
+            function setting:Get() return db[key] end
+            function setting:Toggle()
+                db[key] = not db[key]
+                client:RunAs(true, self.changed, self, db[key])
+            end
+            return setting
+        end,
+        CreateCheckbox = function(category, setting) category.boxes[setting.name] = setting end,
+        RegisterAddOnCategory = function(category) client.settingsPage = category end,
+    }
+end
+
+-- OpenMap's own icons over the map, for every quest. A click follows the quest
+-- only if it is tracked.
+function FakeClient:BuildOpenMap()
+    self.openMapPins = {}
+    self.env.OpenMapAPI = { Showing = function() return self.gamepad and "pad" or "map" end }
+    for _, quest in ipairs(self.quests) do
+        local pin = self:CreateFrame("Button", nil, self.env.WorldMapFrame)
+        pin.data = { id = quest.id, complete = quest.complete == true, map = quest.map }
+        pin.OnClick = function()
+            if not quest.untracked then self.env.C_SuperTrack.SetSuperTrackedQuestID(quest.id) end
+        end
+        self.openMapPins[quest.id] = pin
+    end
+end
+
+-- Loads the files the TOC lists, in order, as the game does.
+function FakeClient:LoadAddon(saved)
+    self.env.MapQuestViewerDB = saved
+    local namespace = {}
+    for line in io.lines(ADDON .. "/" .. ADDON .. ".toc") do
+        line = line:gsub("%s+$", "")
+        if line ~= "" and line:sub(1, 1) ~= "#" then
+            local chunk = assert(loadfile(ADDON .. "/" .. line))
+            setfenv(chunk, self.env)
+            self:RunAs(true, chunk, ADDON, namespace)
+        end
+    end
+    self:SendEvent("ADDON_LOADED", ADDON)
+end
+
+---------------------------------------------------------------- what the player sees
+
+-- The quest icons showing on Blizzard's map, as "1,2,3".
+function FakeClient:VisibleIcons()
+    local ids = {}
+    for pin in self.env.WorldMapFrame:EnumeratePinsByTemplate("QuestPinTemplate") do
+        if pin:IsVisible() then table.insert(ids, pin.questID) end
+    end
+    table.sort(ids)
+    return table.concat(ids, ",")
+end
+
+-- The quest window's text, or nil when it isn't showing.
+function FakeClient:CardText()
+    local card = self.env.MapQuestViewerCard
+    if not (card and card:IsVisible()) then return nil end
+    local lines = {}
+    local function Read(frame)
+        for _, child in ipairs(frame.children) do
+            if child.shown then
+                if child.kind == "FontString" and child.text then table.insert(lines, child.text) end
+                Read(child)
+            end
+        end
+    end
+    Read(card)
+    return table.concat(lines, "\n")
+end
+
+-- The quest whose details page is open in the quest log, or nil.
+function FakeClient:DetailsQuest()
+    local details = self.env.QuestMapFrame.DetailsFrame
+    return details:IsVisible() and details.questID or nil
+end
+
+-- The quest highlighted in the quest list, or nil; and whether its row is fully in view.
+function FakeClient:HighlightedQuest()
+    for row in self.env.QuestScrollFrame.titleFramePool:EnumerateActive() do
+        for _, child in ipairs(row.children) do
+            if child.byAddon and child:IsVisible() then
+                local top = LIST_TOP - row:GetTop()
+                return row.questID, top >= 0 and top + ROW <= VIEW
+            end
+        end
+    end
+    return nil
+end
+
+---------------------------------------------------------------- what the player does
+
+local function Mouse(client, frame, button, drag)
+    client.foci = { frame }
+    client:SendEvent("GLOBAL_MOUSE_DOWN", button)
+    if drag then client.cursor = { client.cursor[1] + drag, client.cursor[2] } end
+    client:SendEvent("GLOBAL_MOUSE_UP", button)
+end
+
+-- A quest's icon on Blizzard's map; an error if the player couldn't see it.
+function FakeClient:Icon(questID)
+    for pin in self.env.WorldMapFrame:EnumeratePinsByTemplate("QuestPinTemplate") do
+        if pin.questID == questID and pin:IsVisible() then return pin end
+    end
+    error("No icon for quest " .. questID .. " on the map; showing: " .. self:VisibleIcons())
+end
+
+function FakeClient:OpenMap() self.env.WorldMapFrame:Show() self:NextFrames() end
+function FakeClient:CloseMap() self.env.WorldMapFrame:Hide() self:NextFrames() end
+function FakeClient:ViewMap(id) self:SetMap(id) self:NextFrames() end
+
+function FakeClient:ClickIcon(questID, button)
+    button = button or "LeftButton"
+    local pin = self:Icon(questID)
+    Mouse(self, pin, button)
+    self:ClickBlizzardPin(pin, button)
+    self:Fire(pin, "OnClick", button)
+    self:NextFrames()
+end
+
+function FakeClient:ClickOpenMapIcon(questID, drag)
+    local pin = self.openMapPins[questID]
+    Mouse(self, pin, "LeftButton", drag)
+    if not drag then pin.OnClick(pin) end
+    self:NextFrames()
+end
+
+-- The controller's A with the map cursor on a quest's icon.
+function FakeClient:PressA(questID)
+    self.hoveredPin = self:Icon(questID)
+    self.env.WorldMapFrame:NavigateToGamepadCursor()
+    self:NextFrames()
+end
+
+function FakeClient:CloseCard()
+    for _, child in ipairs(self.env.MapQuestViewerCard.children) do
+        if child.template == "UIPanelCloseButton" then
+            assert(child:IsVisible(), "The quest window's X isn't showing")
+            self:Fire(child, "OnClick", "LeftButton")
+            self:NextFrames()
+            return
+        end
+    end
+    error("The quest window has no X")
+end
+
+function FakeClient:DragCardTo(x, y)
+    local card = self.env.MapQuestViewerCard
+    self:Fire(card, "OnDragStart")
+    self.cursor = { x, y }
+    self:Fire(card, "OnDragStop")
+end
+
+function FakeClient:LogRow(questID)
+    for row in self.env.QuestScrollFrame.titleFramePool:EnumerateActive() do
+        if row.questID == questID and row:IsVisible() then return row end
+    end
+    error("Quest " .. questID .. " isn't in the quest list")
+end
+
+function FakeClient:ClickLogRow(questID)
+    self.env.QuestMapFrame_ShowQuestDetails(self:LogRow(questID).questID)
+    self:NextFrames()
+end
+
+function FakeClient:HoverLogRow(questID)
+    self.env.QuestMapLogTitleButton_OnEnter(self:LogRow(questID))
+    return table.concat(self.env.GameTooltip.lines, "\n")
+end
+
+-- The details page's Back button.
+function FakeClient:ClickBack()
+    assert(self:DetailsQuest(), "No details page to go back from")
+    self.env.QuestMapFrame_ReturnFromQuestDetails()
+    self:NextFrames()
+end
+
+function FakeClient:ToggleSetting(name)
+    assert(self.settingsPage.boxes[name], "No setting called " .. name):Toggle()
+    self:NextFrames()
+end
+
+function FakeClient:Type(text)
+    local command, rest = text:match("^(%S+)%s*(.*)$")
+    assert(command == self.env.SLASH_MAPQUESTVIEWER1, "Unknown command " .. command)
+    self:RunAs(true, self.env.SlashCmdList.MAPQUESTVIEWER, rest)
+    self:NextFrames()
+end
+
+function FakeClient:EnterCombat()
+    self.combat = true
+    self:SendEvent("PLAYER_REGEN_DISABLED")
+    self:NextFrames()
+end
+
+function FakeClient:LeaveCombat()
+    self.combat = false
+    self:SendEvent("PLAYER_REGEN_ENABLED")
+    self:NextFrames()
+end
+
+function FakeClient:Progress(questID)
+    local quest = self:Quest(questID)
+    quest.have = math.min(quest.need, quest.have + 1)
+    self:QueueEvent("QUEST_LOG_UPDATE")
+    self:NextFrames()
+end
+
+function FakeClient:Abandon(questID)
+    table.remove(self.quests, (select(2, self:Quest(questID))))
+    self:QueueEvent("QUEST_LOG_UPDATE")
+    self:NextFrames()
+end
+
+-- Fails if anything went wrong out of the player's sight.
+function FakeClient:AssertHealthy()
+    assert(#self.swallowed == 0, "The addon hid an error: " .. tostring(self.swallowed[1]))
+    assert(#self.blocked == 0, "The addon set up map pins in combat")
+end
+
+return FakeClient

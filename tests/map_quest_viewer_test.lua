@@ -221,7 +221,9 @@ end
 UIParent = Frame("Frame")
 local timers = {}
 C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
-local function RunTimers() local t = timers; timers = {}; for _, fn in ipairs(t) do fn() end end
+local function RunTimers()
+    while #timers > 0 do local t = timers; timers = {}; for _, fn in ipairs(t) do fn() end end
+end
 local shift = false
 IsShiftKeyDown = function() return shift end
 IsControlKeyDown = function() return false end

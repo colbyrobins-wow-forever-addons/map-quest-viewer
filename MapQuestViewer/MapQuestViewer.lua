@@ -183,15 +183,18 @@ local function ShowInQuestLog(questID)
     MarkLogRow()
 end
 
+-- The card closed: nothing is marked or left open in the quest log for it.
+local function LeaveQuestLog()
+    markedQuest = nil
+    MarkLogRow()
+    CloseDetails()
+end
+
 local function Card()
     if not card then
         card = addon.CreateCard(WorldMapFrame)
         PlaceCard()
-        card:HookScript("OnHide", function()
-            markedQuest = nil
-            MarkLogRow()
-            CloseDetails()
-        end)
+        card:HookScript("OnHide", LeaveQuestLog)
     end
     return card
 end
@@ -215,10 +218,14 @@ local function ClickQuest(questID, button)
     if clicked[questID] then return end
     clicked[questID] = true
     local modified = IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown()
-    -- Let the map finish handling its own click (focusing the quest) first.
+    -- Let the map finish handling its own click (focusing the quest) first. Two
+    -- frames: the event for it may come after the first one's timers, and
+    -- Blizzard then closes the details of a quest that isn't the focused one.
     C_Timer.After(0, function()
-        clicked[questID] = nil
-        ShowQuest(questID, button, modified)
+        C_Timer.After(0, function()
+            clicked[questID] = nil
+            ShowQuest(questID, button, modified)
+        end)
     end)
 end
 
@@ -376,6 +383,7 @@ loader:SetScript("OnEvent", function(self, _, name)
         if card then
             card:Hide()
             card.questID = nil
+            LeaveQuestLog() -- (hidden with the map already, the card may run no OnHide of its own)
         end
     end)
 end)

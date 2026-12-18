@@ -11,6 +11,8 @@ during development.
 2. Run `scripts/check.ps1` from the repository root with Docker Desktop running.
    It runs `scripts/check.sh` on Ubuntu 24.04 like CI: luacheck, the Lua 5.1
    tests, and the TOC file check. Also run `git diff --check`.
+   `tests/player_test.lua` plays the addon like a person would, against the
+   fake client in `tests/support/`; add a story there for new behavior.
 3. For in-game testing (only when requested), link
    `C:/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/MapQuestViewer`
    to this repository's `MapQuestViewer/` folder, following
@@ -23,6 +25,26 @@ Follow the release gate in `../WOW-ADDON-PRACTICES.md`. Assign a version, tag,
 or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
+
+## 2026-12-17: Player tests, and two fixes they found
+
+- User asked for tests that mimic a real player. `tests/player_test.lua` runs
+  16 stories (clicking icons, the settings checkboxes, fights, OpenMap, a
+  controller, `/reload`, and 25 runs of 400 random actions) against a fake
+  client modeled on the `forever` branch of Gethe/wow-ui-source. It loads the
+  addon from its TOC, and runs in four orders of game events.
+- Fixed, in orders the client may or may not use: closing the map could leave
+  the details page and highlight behind, and clicking the quest already being
+  followed could have Blizzard close the details just opened. A click now
+  waits two frames instead of one.
+- Checked by breaking the addon 17 ways in throwaway copies: every one fails
+  the player tests.
+- Limits: the fake client doesn't model taint carried by values the addon
+  wrote, so blocked actions in combat still need the game.
+- Local: `scripts/check.sh` passed in an Ubuntu 24.04 container (luacheck, Lua
+  tests, TOC check); `git diff --check` clean.
+- In-game: pending, with the checks in the entries below. No version change
+  (TOC stays 0.2.1).
 
 ## 2026-12-17: Other quest icons stay on the map
 

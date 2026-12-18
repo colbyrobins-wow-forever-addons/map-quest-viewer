@@ -1,0 +1,371 @@
+-- Plays the addon the way a person does, against tests/support/fake_client.lua:
+-- opening the map, clicking icons and checkboxes, fighting, and so on. Each
+-- story runs in every order the client might do things in: game events before
+-- or after the addon's next-frame work, and a closing window's parts hidden
+-- before or after the window itself.
+local FakeClient = assert(loadfile("tests/support/fake_client.lua"))()
+
+local HIGHLIGHT = "Highlight the quest in the quest log"
+local OPEN = "Open the quest in the quest log"
+local ZONE, CITY = 1429, 1453
+
+-- Ten quests in the log: 1 to 8 in the zone, 9 in the city, and 10 done here
+-- but turned in over in the city, and not tracked. The quest list shows five
+-- rows at a time.
+local function Quests()
+    local quests = {}
+    for id = 1, 10 do
+        quests[id] = { id = id, title = "Quest " .. string.char(64 + id), level = 10 + id,
+            map = id == 9 and CITY or ZONE, objective = "Wolves slain", have = 1, need = 8, xp = 100 * id }
+    end
+    quests[2].item = "Wolfskin Cloak"
+    quests[10].turnInMap, quests[10].complete, quests[10].have, quests[10].untracked = CITY, true, 8, true
+    return quests
+end
+local ALL_ICONS = "1,2,3,4,5,6,7,8,10"
+
+local order
+local function NewClient(options)
+    options = options or {}
+    options.quests, options.map = Quests(), ZONE
+    options.eventsFirst, options.childrenHideFirst = order.eventsFirst, order.childrenHideFirst
+    return FakeClient.New(options)
+end
+
+local function Shows(game, text)
+    local card = game:CardText()
+    assert(card, "The quest window should be showing")
+    assert(card:find(text, 1, true), "The quest window should say '" .. text .. "':\n" .. card)
+end
+local function NoCard(game) assert(game:CardText() == nil, "The quest window should be closed") end
+local function Icons(game, want)
+    local got = game:VisibleIcons()
+    assert(got == want, "Icons on the map: expected " .. want .. ", got " .. got)
+end
+local function Details(game, want)
+    local got = game:DetailsQuest()
+    assert(got == want, "Details page: expected " .. tostring(want) .. ", got " .. tostring(got))
+end
+local function Highlighted(game, want)
+    local got, inView = game:HighlightedQuest()
+    assert(got == want, "Highlighted quest: expected " .. tostring(want) .. ", got " .. tostring(got))
+    assert(not want or inView, "The highlighted quest should be scrolled into view")
+end
+
+local stories = {}
+local function Story(name, play) stories[#stories + 1] = { name = name, play = play } end
+
+Story("a new player clicks around the map", function()
+    local game = NewClient()
+    game:OpenMap()
+    NoCard(game)
+    game:ClickIcon(2)
+    for _, text in ipairs({ "[12] Quest B", "1/8 Wolves slain", "About Quest B", "200 XP", "Wolfskin Cloak" }) do
+        Shows(game, text)
+    end
+    Details(game, nil) Highlighted(game, nil) Icons(game, ALL_ICONS)
+    game:ClickIcon(10)
+    Shows(game, "Quest J") Shows(game, "Ready to turn in")
+    assert(game.env.QuestScrollFrame.offset == 0, "The quest log stays as it is by default")
+    assert(not game:CardText():find("Wolfskin Cloak", 1, true), "The last quest's reward is gone")
+    game:ClickIcon(10)
+    NoCard(game)
+    game:ClickIcon(3)
+    game:CloseCard()
+    NoCard(game)
+    game:ClickIcon(3)
+    Shows(game, "Quest C")
+    game:CloseMap()
+    game:OpenMap()
+    NoCard(game)
+    game:AssertHealthy()
+end)
+
+Story("right-clicks and Shift-clicks stay the game's", function()
+    local game = NewClient()
+    game:OpenMap()
+    game:ClickIcon(1, "RightButton")
+    NoCard(game)
+    game.modifiers.shift = true
+    game:ClickIcon(1)
+    NoCard(game)
+    game:AssertHealthy()
+end)
+
+Story("the window follows quest progress", function()
+    local game = NewClient()
+    game:OpenMap()
+    game:ClickIcon(4)
+    game:Progress(4)
+    Shows(game, "2/8 Wolves slain")
+    game:AssertHealthy()
+end)
+
+Story("turning on highlighting", function()
+    local game = NewClient()
+    assert(not game.settingsPage.boxes[HIGHLIGHT]:Get() and not game.settingsPage.boxes[OPEN]:Get(), "Both start off")
+    game:ToggleSetting(HIGHLIGHT)
+    game:OpenMap()
+    game:ClickIcon(8)
+    Shows(game, "Quest H") Highlighted(game, 8) Details(game, nil)
+    game:Progress(8) -- the list redraws with its rows swapped around
+    Highlighted(game, 8)
+    game:ClickIcon(1)
+    Highlighted(game, 1)
+    game:CloseCard()
+    Highlighted(game, nil)
+    game:AssertHealthy()
+    -- Kept after a /reload.
+    game = NewClient({ saved = game.env.MapQuestViewerDB })
+    game:OpenMap()
+    game:ClickIcon(7)
+    Highlighted(game, 7)
+    game:ToggleSetting(HIGHLIGHT)
+    Highlighted(game, nil)
+    game:AssertHealthy()
+end)
+
+Story("a quest under a collapsed header", function()
+    local game = NewClient()
+    game:ToggleSetting(HIGHLIGHT)
+    game.collapsed = true
+    game:OpenMap()
+    game:ClickIcon(5)
+    Shows(game, "Quest E") Highlighted(game, nil)
+    game:AssertHealthy()
+end)
+
+Story("opening quests in the quest log, one after another", function()
+    local game = NewClient()
+    game:ToggleSetting(OPEN)
+    game:OpenMap()
+    for _, id in ipairs({ 1, 5, 8, 2 }) do
+        game:ClickIcon(id)
+        Shows(game, "Quest " .. string.char(64 + id))
+        Details(game, id) Icons(game, ALL_ICONS)
+    end
+    game:Progress(2)
+    Details(game, 2) Icons(game, ALL_ICONS)
+    game:CloseCard()
+    Details(game, nil) Icons(game, ALL_ICONS)
+    game:ClickIcon(3)
+    Details(game, 3)
+    game:ClickIcon(3)
+    NoCard(game) Details(game, nil)
+    game:ClickIcon(4)
+    game:CloseMap()
+    game:OpenMap()
+    NoCard(game) Details(game, nil) Icons(game, ALL_ICONS)
+    game:AssertHealthy()
+end)
+
+Story("opening the quest the player already follows", function()
+    local game = NewClient()
+    game:ToggleSetting(OPEN)
+    game.superTracked = 6
+    game:OpenMap()
+    game:ClickIcon(6)
+    Shows(game, "Quest F") Details(game, 6) Icons(game, ALL_ICONS)
+    game:AssertHealthy()
+end)
+
+Story("a quest turned in on another map", function()
+    local game = NewClient()
+    game:ToggleSetting(OPEN)
+    game:ToggleSetting(HIGHLIGHT)
+    game:OpenMap()
+    game:ClickIcon(1)
+    Details(game, 1)
+    game:ClickIcon(10)
+    Shows(game, "Quest J")
+    assert(game.map == ZONE, "The map doesn't jump to the turn-in")
+    Details(game, nil) Highlighted(game, 10) Icons(game, ALL_ICONS)
+    game:AssertHealthy()
+end)
+
+Story("the player uses the quest log themselves", function()
+    local game = NewClient()
+    game:ToggleSetting(OPEN)
+    game:OpenMap()
+    game:ClickLogRow(2)
+    Details(game, 2) Icons(game, "2") -- the game's own behavior
+    game:ClickBack()
+    Icons(game, ALL_ICONS)
+    game:ClickIcon(3)
+    game:ClickBack()
+    Details(game, nil) Shows(game, "Quest C")
+    game:ClickLogRow(5)
+    game:CloseCard()
+    Details(game, 5) -- the player's own page stays
+    game:AssertHealthy()
+end)
+
+Story("abandoning the open quest, and changing maps", function()
+    local game = NewClient()
+    game:ToggleSetting(OPEN)
+    game:OpenMap()
+    game:ClickIcon(3)
+    game:Abandon(3)
+    Details(game, nil) Icons(game, "1,2,4,5,6,7,8,10")
+    game:ClickIcon(4)
+    game:ViewMap(CITY)
+    Details(game, nil) Icons(game, "9")
+    game:ClickIcon(9)
+    Details(game, 9)
+    game:AssertHealthy()
+end)
+
+Story("getting into a fight", function()
+    local game = NewClient()
+    game:ToggleSetting(OPEN)
+    game:ToggleSetting(HIGHLIGHT)
+    game:OpenMap()
+    game:EnterCombat()
+    game:ClickIcon(7)
+    Shows(game, "Quest G") Details(game, nil) Highlighted(game, 7)
+    game:LeaveCombat()
+    game:ClickIcon(1)
+    Details(game, 1)
+    game:EnterCombat()
+    game:Progress(1)
+    game:CloseCard()
+    Details(game, 1) -- closed once the fight is over
+    game:LeaveCombat()
+    Details(game, nil) Icons(game, ALL_ICONS)
+    game:AssertHealthy()
+end)
+
+Story("playing with OpenMap", function()
+    local game = NewClient({ openMap = true })
+    game:OpenMap()
+    game:ClickOpenMapIcon(9)
+    Shows(game, "Quest I")
+    game:ClickOpenMapIcon(2, 60)
+    Shows(game, "Quest I") -- dragging the map is not a click
+    game:ToggleSetting(OPEN)
+    game:ClickOpenMapIcon(2)
+    Shows(game, "Quest B") Details(game, 2) Icons(game, ALL_ICONS)
+    game:ClickOpenMapIcon(10) -- can't open here: the last quest's page goes
+    Shows(game, "Quest J") Details(game, nil)
+    game:AssertHealthy()
+end)
+
+Story("playing with a controller", function()
+    local game = NewClient({ gamepad = true })
+    game:ToggleSetting(OPEN)
+    game:ToggleSetting(HIGHLIGHT)
+    game:OpenMap()
+    game:PressA(6)
+    Shows(game, "Quest F") Details(game, nil) Highlighted(game, 6)
+    game:PressA(6)
+    NoCard(game)
+    game:AssertHealthy()
+end)
+
+Story("hovering the quest list", function()
+    local game = NewClient()
+    game:OpenMap()
+    local tip = game:HoverLogRow(2)
+    assert(tip:find("200 XP", 1, true) and tip:find("Wolfskin Cloak", 1, true), "Rewards in the tooltip:\n" .. tip)
+    game:AssertHealthy()
+end)
+
+Story("moving the window, and /mqv", function()
+    local game = NewClient()
+    game:OpenMap()
+    game:ClickIcon(1)
+    game:DragCardTo(321, -45)
+    game:AssertHealthy()
+    game = NewClient({ saved = game.env.MapQuestViewerDB })
+    game:OpenMap()
+    game:ClickIcon(1)
+    local _, _, _, x, y = game.env.MapQuestViewerCard:GetPoint()
+    assert(x == 321 and y == -45, "The window remembers its spot after a /reload")
+    game:Type("/mqv reset")
+    _, _, _, x = game.env.MapQuestViewerCard:GetPoint()
+    assert(x == 10, "/mqv reset puts it back")
+    game:Type("/mqv off")
+    NoCard(game)
+    game:ClickIcon(2)
+    NoCard(game)
+    game:Type("/mqv on")
+    game:ClickIcon(2)
+    Shows(game, "Quest B")
+    game:AssertHealthy()
+end)
+
+-- A restless player: random actions, with what must always hold checked after
+-- each. A failure names the seed and the last steps, to replay it.
+local function Restless(seed)
+    local state = seed -- (its own generator, so a seed plays the same on every system)
+    local function Random(n)
+        state = (state * 16807) % 2147483647
+        return state % n + 1
+    end
+    local game = NewClient()
+    local map, steps = game.env.WorldMapFrame, {}
+    local function Do(name, argument)
+        steps[#steps + 1] = name .. (argument and " " .. tostring(argument) or "")
+        game[name](game, argument)
+    end
+    local function ClickSomeIcon()
+        local ids = {}
+        for id in game:VisibleIcons():gmatch("%d+") do ids[#ids + 1] = tonumber(id) end
+        if #ids == 0 then return end
+        local before = game.map
+        Do("ClickIcon", ids[Random(#ids)])
+        assert(game.map == before, "A click moved the map")
+    end
+    local others = {
+        function() if game:CardText() then Do("CloseCard") end end,
+        function() Do(map:IsShown() and "CloseMap" or "OpenMap") end,
+        function() Do(game.combat and "LeaveCombat" or "EnterCombat") end,
+        function() Do("ToggleSetting", Random(2) == 1 and OPEN or HIGHLIGHT) end,
+        function() Do("Progress", Random(10)) end,
+        function() Do("ViewMap", Random(3) == 1 and CITY or ZONE) end,
+        function() if game:DetailsQuest() then Do("ClickBack") end end,
+    }
+    local function Step()
+        local pick = Random(2 * #others)
+        if others[pick] then others[pick]() else ClickSomeIcon() end
+        game:AssertHealthy()
+        if not map:IsShown() then return end
+        if not game:CardText() then Highlighted(game, nil) end
+        if game.combat then return end
+        if not game:CardText() then Details(game, nil) end
+        -- After a fight, icons come back with the map's next redraw.
+        if steps[#steps] == "LeaveCombat" then game:Progress(1) end
+        Icons(game, game.map == CITY and "9" or ALL_ICONS)
+    end
+    for _ = 1, 400 do
+        local ok, problem = pcall(Step)
+        if not ok then
+            error("seed " .. seed .. ": " .. tostring(problem) .. "\nLast steps: "
+                .. table.concat(steps, ", ", math.max(1, #steps - 12)), 0)
+        end
+    end
+end
+Story("a restless player", function()
+    for seed = 1, 25 do Restless(seed) end
+end)
+
+local failed = 0
+local orders = {}
+for _, eventsFirst in ipairs({ true, false }) do
+    for _, childrenHideFirst in ipairs({ true, false }) do
+        orders[#orders + 1] = { eventsFirst = eventsFirst, childrenHideFirst = childrenHideFirst }
+    end
+end
+for _, each in ipairs(orders) do
+    order = each
+    for _, story in ipairs(stories) do
+        local ok, problem = pcall(story.play)
+        if not ok then
+            failed = failed + 1
+            print("FAILED: " .. story.name .. " (events " .. (order.eventsFirst and "first" or "last")
+                .. ", window parts hidden " .. (order.childrenHideFirst and "first" or "last") .. "): " .. tostring(problem))
+        end
+    end
+end
+assert(failed == 0, failed .. " player stories failed")
+print("player tests passed: " .. #stories .. " stories, in " .. #orders .. " event orders")
