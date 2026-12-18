@@ -20,7 +20,8 @@ In the game's Options, under AddOns > Map Quest Viewer. Both are off by default:
   the quest log beside the map to that quest and highlights it while the card
   is open. Quests under a collapsed zone header are left alone.
 - **Open the quest in the quest log**: clicking a quest icon also opens the
-  quest's details there, and goes back to the list when the card closes. It
+  quest's details there, and goes back to the list when the card closes. The
+  other quest icons stay on the map. It
   doesn't open in combat, with the controller interface, or when it would move
   the map to another zone; with both options on, the quest is highlighted
   instead.

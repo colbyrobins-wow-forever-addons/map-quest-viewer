@@ -141,10 +141,41 @@ local function CloseDetails()
     if addon.ShouldCloseDetails(_G, opened, details:IsShown(), details.questID) then pcall(back) end
 end
 
+-- While a details page is open, Blizzard's map draws only that quest's icon
+-- (QuestDataProviderMixin:ShouldShowQuest, by DetailsFrame.questID). For a page
+-- the addon opened, draw them again right after Blizzard does, with the field
+-- empty just for that: the page itself still needs it. Not in combat, where
+-- addon code can't set up map pins.
+local redrawing = false
+local function ShowAllQuestIcons(provider)
+    if redrawing or not openedDetails or InCombatLockdown() then return end
+    local details = _G.QuestMapFrame and _G.QuestMapFrame.DetailsFrame
+    if not details or details.questID ~= openedDetails then return end
+    redrawing = true
+    details.questID = nil
+    pcall(provider.RefreshAllData, provider)
+    details.questID = openedDetails
+    redrawing = false
+end
+
+local iconsHooked = false
+local function HookQuestIcons()
+    if iconsHooked or type(WorldMapFrame.dataProviders) ~= "table" then return end
+    for provider in pairs(WorldMapFrame.dataProviders) do
+        if type(provider) == "table" and type(provider.RefreshAllData) == "function"
+            and type(provider.GetPinTemplate) == "function" and provider:GetPinTemplate() == PIN_TEMPLATE then
+            iconsHooked = true
+            hooksecurefunc(provider, "RefreshAllData", ShowAllQuestIcons)
+            return
+        end
+    end
+end
+
 local function ShowInQuestLog(questID)
     markedQuest = questID
     local ok, opened
     if Option("openInLog") then ok, opened = pcall(OpenQuestDetails, questID) end
+    if not (ok and opened) and openedDetails ~= questID then CloseDetails() end -- another quest's, from the last click
     if not (ok and opened) and Option("highlightInLog") then
         local row, scroll = QuestLogRow(questID)
         if row then pcall(ScrollLogTo, row, scroll) end
@@ -338,6 +369,8 @@ loader:SetScript("OnEvent", function(self, _, name)
     -- The quest log's code may load with the map; try again when it first opens.
     HookLogRows()
     WorldMapFrame:HookScript("OnShow", HookLogRows)
+    HookQuestIcons()
+    WorldMapFrame:HookScript("OnShow", HookQuestIcons)
     -- Closing the map clears the card, so reopening it starts with no quest picked.
     WorldMapFrame:HookScript("OnHide", function()
         if card then

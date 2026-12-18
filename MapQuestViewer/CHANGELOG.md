@@ -9,8 +9,8 @@
     is open.
   - **Open the quest in the quest log**: clicking a quest icon also opens the
     quest's details in the quest log, and goes back to the list when the card
-    closes. Not in combat, with the controller interface, or when it would
-    move the map to another zone.
+    closes. The other quest icons stay on the map. Not in combat, with the
+    controller interface, or when it would move the map to another zone.
 
 ## 0.2.1 - 2026-12-13
 

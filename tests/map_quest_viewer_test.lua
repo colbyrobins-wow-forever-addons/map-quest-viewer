@@ -683,4 +683,65 @@ pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 5, "Opening works with highlighting off")
 card:Hide()
 
+-- Blizzard's map draws only the quest whose details are open; for details the
+-- addon opened, the other quests' icons are drawn too.
+local details = setmetatable(QuestMapFrame.DetailsFrame, nil) -- a missing questID reads as nil here
+details.questID, details.shown = nil, false
+local icons, draws = {}, 0
+local provider = { GetPinTemplate = function() return "QuestPinTemplate" end }
+function provider:RefreshAllData()
+    draws, icons = draws + 1, {}
+    for _, id in ipairs({ 42, 100, 200 }) do
+        if not details.questID or details.questID == id then icons[#icons + 1] = id end
+    end
+end
+local otherDraws = 0
+local otherProvider = { GetPinTemplate = function() return "SomeOtherPinTemplate" end,
+    RefreshAllData = function() otherDraws = otherDraws + 1 end }
+WorldMapFrame.dataProviders = { [provider] = true, [otherProvider] = true }
+WorldMapFrame.hooks.OnShow(WorldMapFrame)
+WorldMapFrame.hooks.OnShow(WorldMapFrame)
+QuestMapFrame_ShowQuestDetails = function(questID)
+    details.questID, details.shown = questID, true
+    provider:RefreshAllData()
+end
+QuestMapFrame_ReturnFromQuestDetails = function()
+    details.questID, details.shown = nil, false
+    provider:RefreshAllData()
+end
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(card.shown and details.shown and #icons == 3, "The other quest icons stay on the map")
+assert(details.questID == 100, "The details page keeps its quest")
+assert(draws == 2, "Drawn again once, though the map opened twice")
+provider:RefreshAllData()
+assert(#icons == 3 and details.questID == 100, "They stay when Blizzard redraws the map")
+otherProvider:RefreshAllData()
+assert(otherDraws == 1, "Other map icons are left alone")
+combat = true
+provider:RefreshAllData()
+assert(#icons == 1 and details.questID == 100, "Not redrawn in combat")
+combat = false
+
+-- A quest whose details can't open: the last quest's details close.
+pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
+assert(card.questID == 999 and not details.shown and #icons == 3, "The last quest's details don't stay up")
+card:Hide()
+
+-- An error while drawing still gives the page its quest back.
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+local getIDs = ipairs
+ipairs = function(...)
+    if details.questID == nil then error("broken") end
+    return getIDs(...)
+end
+provider:RefreshAllData()
+ipairs = getIDs
+assert(details.questID == 100, "A failed redraw doesn't lose the page's quest")
+card:Hide()
+assert(not details.shown)
+
+-- Details the player opened keep Blizzard's behavior.
+QuestMapFrame_ShowQuestDetails(42)
+assert(#icons == 1 and icons[1] == 42, "The player's own details page is left alone")
+
 print("map_quest_viewer tests passed")

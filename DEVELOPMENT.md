@@ -24,6 +24,27 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-17: Other quest icons stay on the map
+
+- User reported that clicking a quest icon hides the others. Cause, read from
+  the `forever` branch of Gethe/wow-ui-source: while a details page is open,
+  `QuestDataProviderMixin:ShouldShowQuest` draws only `DetailsFrame.questID`.
+  It comes from `openInLog`, which was on in the user's saved variables.
+- A post-hook on the quest data provider's `RefreshAllData` draws the icons
+  again with that field empty, then restores it. Only for a page the addon
+  opened, and not in combat. Details the player opens keep Blizzard's look.
+- If the next clicked quest's details can't open, the last quest's page now
+  closes instead of staying up.
+- Known risk: the icons are now drawn from addon code on each refresh while
+  the page is open, so more of the map's pin state is tainted than before.
+  Watch for blocked actions in combat afterwards, even with the page closed.
+- Local: `scripts/check.ps1` passed (luacheck, Lua tests, TOC check), with
+  new regression tests; `git diff --check` clean.
+- In-game: pending. With `openInLog` on, check on Blizzard's map and OpenMap
+  that the other icons stay, that clicking one switches the details, and that
+  opening the map in a later fight gives no blocked-action errors.
+- No version change (TOC stays 0.2.1).
+
 ## 2026-12-17: Settings page for the quest log options
 
 - User asked for a click to only open the card by default, with settings to
