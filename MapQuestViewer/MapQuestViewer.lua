@@ -1,6 +1,6 @@
 -- Map Quest Viewer: clicking a quest's icon on the world map shows a card with
 -- that quest's objectives and rewards. Click other icons to switch quests.
--- The clicked quest's row in Blizzard's quest list is scrolled into view.
+-- Options (off by default) also highlight or open the quest in the quest log.
 local addonName, addon = ...
 
 local PIN_TEMPLATE = "QuestPinTemplate"
@@ -9,6 +9,11 @@ local card
 
 local function Enabled()
     return not (MapQuestViewerDB and MapQuestViewerDB.enabled == false)
+end
+
+-- An option from Settings.lua; off unless turned on.
+local function Option(key)
+    return MapQuestViewerDB ~= nil and MapQuestViewerDB[key] == true
 end
 
 local function Print(text)
@@ -31,14 +36,14 @@ function addon.SaveCardPosition(frame)
     MapQuestViewerDB.position = { point = point, relativePoint = relativePoint, x = x, y = y }
 end
 
--- The card's quest in Blizzard's quest list beside the map. Out of combat its
+-- The card's quest in Blizzard's quest list beside the map. With openInLog, its
 -- details page opens there (QuestMapFrame_ShowQuestDetails). Called from addon
 -- code that taints the map: Polestar and Questie report quest pins blocked in
 -- combat while such a page stays open, so it is never opened in combat, nor
 -- with the gamepad UI (Questie: a crash), and the addon goes back to the list
 -- when the card or the map closes (after combat, if it closes in combat).
 -- Nor when Blizzard would move the map to the quest's own map (a completed
--- quest's turn-in zone, say). Otherwise, its row in the list is
+-- quest's turn-in zone, say). Otherwise, with highlightInLog, its row is
 -- scrolled into view and outlined while the card shows it. A quest under a
 -- collapsed zone header, or a list not showing (the panel closed, or another
 -- quest's details open), is left alone.
@@ -58,7 +63,7 @@ end
 -- Rows are reused as the list redraws: put the outline on whichever row has the quest now.
 local function MarkLogRow()
     if logMark then logMark:Hide() end
-    local row = markedQuest and QuestLogRow(markedQuest)
+    local row = markedQuest and Option("highlightInLog") and QuestLogRow(markedQuest)
     if not row then return end
     if not logMark then
         logMark = CreateFrame("Frame")
@@ -138,13 +143,12 @@ end
 
 local function ShowInQuestLog(questID)
     markedQuest = questID
-    local ok, opened = pcall(OpenQuestDetails, questID)
-    if ok and opened then
-        MarkLogRow()
-        return
+    local ok, opened
+    if Option("openInLog") then ok, opened = pcall(OpenQuestDetails, questID) end
+    if not (ok and opened) and Option("highlightInLog") then
+        local row, scroll = QuestLogRow(questID)
+        if row then pcall(ScrollLogTo, row, scroll) end
     end
-    local row, scroll = QuestLogRow(questID)
-    if row then pcall(ScrollLogTo, row, scroll) end
     MarkLogRow()
 end
 
@@ -305,6 +309,7 @@ loader:SetScript("OnEvent", function(self, _, name)
     if name ~= addonName then return end
     self:UnregisterEvent("ADDON_LOADED")
     MapQuestViewerDB = MapQuestViewerDB or {}
+    addon.RegisterSettings(MapQuestViewerDB, MarkLogRow)
     if not WorldMapFrame then return end
     -- Pins come from a pool as the map changes; hook each new one once.
     hooksecurefunc(WorldMapFrame, "AcquirePin", function(map, template)

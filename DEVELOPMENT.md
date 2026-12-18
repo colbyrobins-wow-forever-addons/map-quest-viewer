@@ -24,6 +24,21 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-17: Settings page for the quest log options
+
+- User asked for a click to only open the card by default, with settings to
+  highlight the quest in the quest log and to open it there. New
+  `Settings.lua` adds a page under Options > AddOns with Blizzard's own
+  checkboxes: `highlightInLog` and `openInLog`, independent, both off by
+  default. With both on, a quest whose details can't open is highlighted.
+- Local: `scripts/check.ps1` passed (luacheck, Lua tests, TOC check), with
+  new regression tests; `git diff --check` clean.
+- In-game: pending. Restart the client first (new file in the TOC). Check the
+  page and both checkboxes, that the choices survive a `/reload`, that a click
+  only opens the card with both off, and each option alone and together. The
+  in-game checks in the two entries below apply with the options on.
+- No version change (TOC stays 0.2.1).
+
 ## 2026-12-15: Review fixes for opening details
 
 - A code review flagged two problems in the change below, and the user asked

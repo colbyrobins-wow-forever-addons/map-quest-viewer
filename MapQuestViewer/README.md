@@ -3,8 +3,7 @@
 Open the world map and left-click a quest's icon: a small card shows that
 quest's objectives and progress, whether it is ready to turn in, and its
 rewards (XP, money, items, and item choices). Click another icon to switch
-quests. The quest log on the right opens the clicked quest's details (in
-combat it scrolls the list to the quest and outlines it instead).
+quests. By default the quest log on the right stays as it is; see Settings.
 
 - Objectives update live while the card is open, and turn green when done.
 - Hover a reward to see its item tooltip.
@@ -12,6 +11,19 @@ combat it scrolls the list to the quest and outlines it instead).
 - Drag the card to move it; it remembers the spot.
 - Hover a quest in the quest list on the right to see its rewards (XP, money,
   items, and choices) in its tooltip.
+
+## Settings
+
+In the game's Options, under AddOns > Map Quest Viewer. Both are off by default:
+
+- **Highlight the quest in the quest log**: clicking a quest icon also scrolls
+  the quest log beside the map to that quest and highlights it while the card
+  is open. Quests under a collapsed zone header are left alone.
+- **Open the quest in the quest log**: clicking a quest icon also opens the
+  quest's details there, and goes back to the list when the card closes. It
+  doesn't open in combat, with the controller interface, or when it would move
+  the map to another zone; with both options on, the quest is highlighted
+  instead.
 
 ## Commands
 

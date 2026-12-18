@@ -8,4 +8,5 @@
 
 Core.lua
 Card.lua
+Settings.lua
 MapQuestViewer.lua

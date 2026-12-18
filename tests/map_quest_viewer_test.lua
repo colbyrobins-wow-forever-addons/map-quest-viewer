@@ -257,11 +257,35 @@ end
 local wired = {}
 assert(loadfile("MapQuestViewer/Core.lua"))("MapQuestViewer", wired)
 assert(loadfile("MapQuestViewer/Card.lua"))("MapQuestViewer", wired)
+assert(loadfile("MapQuestViewer/Settings.lua"))("MapQuestViewer", wired)
 assert(loadfile("MapQuestViewer/MapQuestViewer.lua"))("MapQuestViewer", wired)
+assert(wired.RegisterSettings({}, function() end) == false, "A client without the Settings API is left alone")
+
+-- Blizzard's settings: each writes its default when unset, like the client.
+local checkboxes, addOnCategory = {}, nil
+Settings = {
+    VarType = { Boolean = "boolean" },
+    RegisterVerticalLayoutCategory = function(name) return { name = name } end,
+    RegisterAddOnSetting = function(_, variable, key, db, varType, name, default)
+        assert(type(variable) == "string" and type(db) == "table" and varType == "boolean" and type(name) == "string")
+        if db[key] == nil then db[key] = default end
+        local setting = { key = key }
+        function setting:SetValueChangedCallback(fn) self.changed = fn end
+        function setting:SetValue(v) db[key] = v self.changed(self, v) end
+        return setting
+    end,
+    CreateCheckbox = function(_, setting, tooltip)
+        assert(type(tooltip) == "string")
+        checkboxes[setting.key] = setting
+    end,
+    RegisterAddOnCategory = function(category) addOnCategory = category end,
+}
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "SomethingElse")
 assert(loader.events.ADDON_LOADED and MapQuestViewerDB == nil, "Ignores other addons")
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "MapQuestViewer")
 assert(type(MapQuestViewerDB) == "table")
+assert(addOnCategory.name == "Map Quest Viewer", "Listed under Options > AddOns")
+assert(MapQuestViewerDB.highlightInLog == false and MapQuestViewerDB.openInLog == false, "Both options start off")
 
 -- The quest log's tooltip code arrives after login: hooked when the map opens.
 local tooltipLines = {}
@@ -505,6 +529,14 @@ LogRow(42, 990)
 local row100 = LogRow(100, 1000 - 450)
 WorldMapFrame.hooks.OnShow(WorldMapFrame)
 pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(card.shown and QuestScrollFrame.offset == 0 and Mark() == nil, "By default a click only opens the card")
+checkboxes.highlightInLog:SetValue(true)
+assert(Mark() == row100, "Turning highlighting on shows it for the open card")
+checkboxes.highlightInLog:SetValue(false)
+assert(Mark() == nil, "Turning it off clears it")
+card:Hide()
+checkboxes.highlightInLog:SetValue(true)
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
 assert(card.shown and card.questID == 100)
 assert(QuestScrollFrame.offset == 350, "The quest's row is scrolled into view: " .. QuestScrollFrame.offset)
 assert(Mark() == row100, "The quest's row is outlined")
@@ -559,6 +591,11 @@ QuestMapFrame_ShowQuestDetails = function(questID)
 end
 QuestScrollFrame.offset = 0
 row100.questID, logRows[1].questID = 100, 42
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(#detailsOpened == 0 and Mark() == row100, "Highlighting alone never opens the details")
+card:Hide()
+QuestScrollFrame.offset = 0
+checkboxes.openInLog:SetValue(true)
 pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
 assert(card.shown and card.questID == 100, "The card still shows")
 assert(#detailsOpened == 1 and detailsOpened[1] == 100, "The quest's details open")
@@ -632,6 +669,18 @@ QuestMapFrame.shown = true
 QuestMapFrame_ShowQuestDetails = function() error("broken") end
 pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
 assert(card.shown and Mark() == row100, "A failing opener falls back to the outline")
+card:Hide()
+
+-- Opening without highlighting: no scroll or outline when it can't open.
+checkboxes.highlightInLog:SetValue(false)
+QuestScrollFrame.offset, combat = 0, true
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(card.shown and Mark() == nil and QuestScrollFrame.offset == 0, "No highlight unless it is turned on")
+card:Hide()
+combat = false
+QuestMapFrame_ShowQuestDetails = function(questID) detailsOpened[#detailsOpened + 1] = questID end
+pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+assert(#detailsOpened == 5, "Opening works with highlighting off")
 card:Hide()
 
 print("map_quest_viewer tests passed")
