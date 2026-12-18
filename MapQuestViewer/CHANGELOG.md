@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-17
 
 - New settings page in the game's Options, under AddOns > Map Quest Viewer,
   with two options, both off by default:

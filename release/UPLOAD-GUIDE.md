@@ -1,6 +1,6 @@
 # CurseForge upload kit
 
-Current prepared release: **0.2.1**. Follow `../DEVELOPMENT.md` and the release
+Current prepared release: **0.3.0**. Follow `../DEVELOPMENT.md` and the release
 gate in `../../WOW-ADDON-PRACTICES.md`. Public upload is a separate step.
 
 ## Automated upload
@@ -48,12 +48,12 @@ Check that the proposed name is available before submitting.
 
 ## File upload fields
 
-- File: `dist/MapQuestViewer-0.2.1.zip` (manual uploads only; CI uploads its own).
-- Display name: **Map Quest Viewer 0.2.1 — Forever**.
+- File: `dist/MapQuestViewer-0.3.0.zip` (manual uploads only; CI uploads its own).
+- Display name: **Map Quest Viewer 0.3.0 — Forever**.
 - Game version type/flavor: **Forever**.
 - Supported game version: **1.60.1** (interface 16001).
 - Release type: **Release**.
-- Changelog: paste `changelog-0.2.1.md`.
+- Changelog: paste `changelog-0.3.0.md`.
 - Dependencies / related projects: none required.
 
 If Forever or 1.60.1 is unavailable in your upload form, stop and verify the
@@ -67,7 +67,7 @@ or Classic Era.
 2. Paste `curseforge-description.md` as the description, in Markdown mode.
 3. Choose the MIT License before submission.
 4. Finish the one-time setup above (project ID in the TOC, `CF_API_TOKEN`).
-5. Push the `v0.2.1` tag; CI uploads the file. Or upload the ZIP by hand
+5. Push the `v0.3.0` tag; CI uploads the file. Or upload the ZIP by hand
    with the file fields above.
 6. Submit for moderation and watch the project notifications for approval or
    requested changes.

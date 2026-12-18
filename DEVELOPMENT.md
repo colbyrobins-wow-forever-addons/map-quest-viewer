@@ -26,6 +26,19 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-17: 0.3.0 release preparation
+
+- User said "everything looks good" and asked to deploy a new release.
+  Recorded as acceptance of the build and release and publication
+  authorization. Individual in-game checks, including blocked actions in
+  combat with `openInLog` on, were not separately reported.
+- Minor release 0.3.0 (new features): TOC version and notes,
+  `MapQuestViewer/CHANGELOG.md`, both READMEs, `release/changelog-0.3.0.md`,
+  `release/curseforge-description.md`, and `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `8bc745f`.
+- Local: `scripts/check.ps1` passed on the prepared files.
+- Publication: pending.
+
 ## 2026-12-17: Player tests, and two fixes they found
 
 - User asked for tests that mimic a real player. `tests/player_test.lua` runs

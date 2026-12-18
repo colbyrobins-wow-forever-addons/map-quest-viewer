@@ -17,9 +17,22 @@ more opening a quest's details, losing the quest list, and clicking Back.
   item tooltips on hover.
 - **Rewards in the quest list:** hover a quest in the quest list on the right
   of the map and its tooltip shows the same rewards.
-- **The quest list stays put:** Blizzard's quest panel on the right of the map
-  is left alone.
+- **The quest log stays put:** by default, Blizzard's quest log on the right of
+  the map is left alone. Two options can link it to your clicks; see Settings.
 - **Movable:** drag the card anywhere; it remembers the spot.
+
+## Settings
+
+In the game's Options, under AddOns > Map Quest Viewer. Both are off by default:
+
+- **Highlight the quest in the quest log:** clicking a quest icon also scrolls
+  the quest log to that quest and highlights it while the card is open.
+- **Open the quest in the quest log:** clicking a quest icon also opens the
+  quest's details there, and goes back to the list when the card closes. The
+  other quest icons stay on the map. It doesn't open in combat, with the
+  controller interface, or when it would move the map to another zone. If you
+  see "Interface action failed because of an AddOn" in combat with this on,
+  turn it off and `/reload`.
 
 ## Commands
 
