@@ -163,10 +163,14 @@ local function HookQuestIcons()
     if iconsHooked or type(WorldMapFrame.dataProviders) ~= "table" then return end
     for provider in pairs(WorldMapFrame.dataProviders) do
         if type(provider) == "table" and type(provider.RefreshAllData) == "function"
-            and type(provider.GetPinTemplate) == "function" and provider:GetPinTemplate() == PIN_TEMPLATE then
-            iconsHooked = true
-            hooksecurefunc(provider, "RefreshAllData", ShowAllQuestIcons)
-            return
+            and type(provider.GetPinTemplate) == "function" then
+            -- Other providers' may need an argument and fail without it (vignettes).
+            local ok, template = pcall(provider.GetPinTemplate, provider)
+            if ok and template == PIN_TEMPLATE then
+                iconsHooked = true
+                hooksecurefunc(provider, "RefreshAllData", ShowAllQuestIcons)
+                return
+            end
         end
     end
 end

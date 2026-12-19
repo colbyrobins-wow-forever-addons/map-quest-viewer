@@ -700,7 +700,13 @@ end
 local otherDraws = 0
 local otherProvider = { GetPinTemplate = function() return "SomeOtherPinTemplate" end,
     RefreshAllData = function() otherDraws = otherDraws + 1 end }
-WorldMapFrame.dataProviders = { [provider] = true, [otherProvider] = true }
+-- Some of Blizzard's providers need an argument to name their template (the
+-- vignette one indexes it). Alone first, so the quest one can't be found before it.
+local vignetteProvider = { GetPinTemplate = function(_, vignetteInfo) return vignetteInfo.template end,
+    RefreshAllData = function() end }
+WorldMapFrame.dataProviders = { [vignetteProvider] = true }
+WorldMapFrame.hooks.OnShow(WorldMapFrame)
+WorldMapFrame.dataProviders = { [vignetteProvider] = true, [provider] = true, [otherProvider] = true }
 WorldMapFrame.hooks.OnShow(WorldMapFrame)
 WorldMapFrame.hooks.OnShow(WorldMapFrame)
 QuestMapFrame_ShowQuestDetails = function(questID)

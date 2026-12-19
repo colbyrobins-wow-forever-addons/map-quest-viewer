@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed a Lua error at login (`VignetteDataProvider.lua`, "attempt to index
+  local 'vignetteInfo'"), which could also leave the quest card open after the
+  map was closed.
+
 ## 0.3.0 - 2026-12-17
 
 - New settings page in the game's Options, under AddOns > Map Quest Viewer,

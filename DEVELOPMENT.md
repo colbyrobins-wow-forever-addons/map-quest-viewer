@@ -26,6 +26,18 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-18: Fix the vignette provider error at load
+
+- Reported in game: finding the quest icons' data provider called
+  `GetPinTemplate` on every map provider, and the vignette one errors without
+  an argument. The error also stopped the rest of the load handler, so closing
+  the map no longer cleared the card. Whether it happens depends on the order
+  the providers are visited in, so it can differ between logins.
+- Regression test added; it fails without the fix. The Lua tests pass locally
+  through Lupa; luacheck and `scripts/check.ps1` were not run (Docker was not
+  running).
+- In-game acceptance pending. No version change.
+
 ## 2026-12-10: Carried forward (0.1.0 to 0.2.0)
 
 - In-game: the card, ready state, item rewards, and the close-map fix are
