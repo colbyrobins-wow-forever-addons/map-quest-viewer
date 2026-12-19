@@ -26,6 +26,18 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-18: 0.3.1 release preparation
+
+- User reported the error is gone in game and asked to prepare 0.3.1. The
+  other in-game checks (the card clearing with the map, the other quest icons
+  staying with `openInLog` on) were not separately reported.
+- Patch release 0.3.1 (fix only): TOC version, `MapQuestViewer/CHANGELOG.md`,
+  both READMEs, `release/changelog-0.3.1.md`, and `release/UPLOAD-GUIDE.md`
+  updated. The CurseForge description is unchanged.
+- Runtime Lua files are those of `ca45180`.
+- Local: `scripts/check.ps1` passed on the prepared files, including luacheck.
+- Not pushed or published.
+
 ## 2026-12-18: Fix the vignette provider error at load
 
 - Reported in game: finding the quest icons' data provider called

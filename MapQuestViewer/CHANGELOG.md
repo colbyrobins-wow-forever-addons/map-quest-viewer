@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 - 2026-12-18
 
 - Fixed a Lua error at login (`VignetteDataProvider.lua`, "attempt to index
   local 'vignetteInfo'"), which could also leave the quest card open after the
