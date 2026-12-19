@@ -3,6 +3,34 @@
 Log entries from published releases, moved here unchanged from
 `DEVELOPMENT.md` when each release is published. Newest first.
 
+## 2026-12-18: 0.3.1 release preparation
+
+- User reported the error is gone in game and asked to prepare 0.3.1. The
+  other in-game checks (the card clearing with the map, the other quest icons
+  staying with `openInLog` on) were not separately reported.
+- Patch release 0.3.1 (fix only): TOC version, `MapQuestViewer/CHANGELOG.md`,
+  both READMEs, `release/changelog-0.3.1.md`, and `release/UPLOAD-GUIDE.md`
+  updated. The CurseForge description is unchanged.
+- Runtime Lua files are those of `ca45180`.
+- Local: `scripts/check.ps1` passed on the prepared files, including luacheck.
+- Published 2026-12-18: `main` and tag `v0.3.1` pushed on request. Workflow
+  run 50446964937 passed (check, release) and uploaded
+  `MapQuestViewer-v0.3.1-forever.zip` to CurseForge project 1856733 as
+  1.60.1, type Release. The GitHub Release ZIP holds only `MapQuestViewer/`,
+  and its 7 files match the tag apart from line endings.
+
+## 2026-12-18: Fix the vignette provider error at load
+
+- Reported in game: finding the quest icons' data provider called
+  `GetPinTemplate` on every map provider, and the vignette one errors without
+  an argument. The error also stopped the rest of the load handler, so closing
+  the map no longer cleared the card. Whether it happens depends on the order
+  the providers are visited in, so it can differ between logins.
+- Regression test added; it fails without the fix. The Lua tests pass locally
+  through Lupa; luacheck and `scripts/check.ps1` were not run (Docker was not
+  running).
+- In-game acceptance pending. No version change.
+
 ## 2026-12-17: 0.3.0 release preparation
 
 - User said "everything looks good" and asked to deploy a new release.

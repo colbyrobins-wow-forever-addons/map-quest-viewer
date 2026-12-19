@@ -26,30 +26,6 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
-## 2026-12-18: 0.3.1 release preparation
-
-- User reported the error is gone in game and asked to prepare 0.3.1. The
-  other in-game checks (the card clearing with the map, the other quest icons
-  staying with `openInLog` on) were not separately reported.
-- Patch release 0.3.1 (fix only): TOC version, `MapQuestViewer/CHANGELOG.md`,
-  both READMEs, `release/changelog-0.3.1.md`, and `release/UPLOAD-GUIDE.md`
-  updated. The CurseForge description is unchanged.
-- Runtime Lua files are those of `ca45180`.
-- Local: `scripts/check.ps1` passed on the prepared files, including luacheck.
-- Not pushed or published.
-
-## 2026-12-18: Fix the vignette provider error at load
-
-- Reported in game: finding the quest icons' data provider called
-  `GetPinTemplate` on every map provider, and the vignette one errors without
-  an argument. The error also stopped the rest of the load handler, so closing
-  the map no longer cleared the card. Whether it happens depends on the order
-  the providers are visited in, so it can differ between logins.
-- Regression test added; it fails without the fix. The Lua tests pass locally
-  through Lupa; luacheck and `scripts/check.ps1` were not run (Docker was not
-  running).
-- In-game acceptance pending. No version change.
-
 ## 2026-12-10: Carried forward (0.1.0 to 0.2.0)
 
 - In-game: the card, ready state, item rewards, and the close-map fix are
@@ -70,3 +46,6 @@ Earlier entries are in `docs/development-history.md`.
   and a completed quest turned in on another map.
 - The CurseForge project description is updated by hand: paste
   `release/curseforge-description.md` (it now covers the settings). Pending.
+- Carried forward after 0.3.1: the user confirmed the load error is gone. Not
+  separately reported: the card clearing when the map closes, and the other
+  quest icons staying with `openInLog` on.
