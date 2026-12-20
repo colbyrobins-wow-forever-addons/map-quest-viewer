@@ -26,6 +26,18 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-20: Card position setting
+
+- Controller players had no way to move the card. A **Card position** dropdown
+  picks a corner of the map; dragging sets it to Custom, and spots saved by
+  earlier versions become Custom. `/mqv reset` goes back to the top left.
+- Offsets come from Blizzard's source, not from seeing them in game: 42 in from
+  the right for its map buttons, and 40 down with the gamepad UI for its prompt.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending: each corner, dragging, and a saved spot. With a
+  controller: using the dropdown, and the card against the prompt on Blizzard's
+  map and in OpenMap's controller view.
+
 ## 2026-12-19: The open card follows the quest log
 
 - The user found in testing that clicking another quest in the log left the old
@@ -33,7 +45,7 @@ Earlier entries are in `docs/development-history.md`.
   or icon there; a closed card stays closed, and the same quest leaves it open.
 - With `openInLog`, a log icon click does not open that quest's details.
 - Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
-- In-game acceptance pending: names and icons in the log, with each setting on.
+- In game: the user reports it is working, without listing checks.
 
 ## 2026-12-19: Highlight on hovering the quest card
 

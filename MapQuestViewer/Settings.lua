@@ -1,5 +1,5 @@
 -- Map Quest Viewer's page under Options > AddOns, built from Blizzard's own
--- checkboxes. Both options are off by default: a click only opens the card.
+-- controls. Both checkboxes are off by default: a click only opens the card.
 local _, addon = ...
 
 local OPTIONS = {
@@ -19,8 +19,29 @@ local OPTIONS = {
     },
 }
 
--- Call once saved variables are loaded. onChange runs after a checkbox changes.
-function addon.RegisterSettings(db, onChange)
+local POSITIONS = {
+    { "TOPLEFT", "Top left" },
+    { "TOPRIGHT", "Top right" },
+    { "BOTTOMLEFT", "Bottom left" },
+    { "BOTTOMRIGHT", "Bottom right" },
+    { "CUSTOM", "Custom (where you dragged it)" },
+}
+
+local function PositionChoices()
+    local container = _G.Settings.CreateControlTextContainer()
+    for _, position in ipairs(POSITIONS) do container:Add(position[1], position[2]) end
+    return container:GetData()
+end
+
+local positionSetting
+-- Changes the card's position from outside the settings page, which then shows it.
+function addon.SetCardPosition(db, position)
+    if positionSetting then positionSetting:SetValue(position) else db.cardPosition = position end
+end
+
+-- Call once saved variables are loaded. onChange runs after a checkbox changes,
+-- onMove after the card's position does.
+function addon.RegisterSettings(db, onChange, onMove)
     local S = _G.Settings
     if type(S) ~= "table" or not (S.RegisterVerticalLayoutCategory and S.RegisterAddOnSetting
         and S.CreateCheckbox and S.RegisterAddOnCategory) then return false end
@@ -30,6 +51,13 @@ function addon.RegisterSettings(db, onChange)
             S.VarType.Boolean, option.name, false)
         setting:SetValueChangedCallback(function() onChange() end)
         S.CreateCheckbox(category, setting, option.tooltip)
+    end
+    if S.CreateDropdown and S.CreateControlTextContainer then
+        positionSetting = S.RegisterAddOnSetting(category, "MAPQUESTVIEWER_CARD_POSITION", "cardPosition", db,
+            S.VarType.String, "Card position", "TOPLEFT")
+        positionSetting:SetValueChangedCallback(function() onMove() end)
+        S.CreateDropdown(category, positionSetting, PositionChoices,
+            "Which corner of the map the quest card opens in. Dragging the card with the mouse sets this to Custom.")
     end
     S.RegisterAddOnCategory(category)
     return true

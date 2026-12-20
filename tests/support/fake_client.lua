@@ -452,20 +452,32 @@ end
 function FakeClient:BuildSettings()
     local client = self
     self.env.Settings = {
-        VarType = { Boolean = "boolean" },
-        RegisterVerticalLayoutCategory = function(name) return { name = name, boxes = {} } end,
-        RegisterAddOnSetting = function(_, _, key, db, _, name, default)
+        VarType = { Boolean = "boolean", String = "string" },
+        RegisterVerticalLayoutCategory = function(name) return { name = name, boxes = {}, dropdowns = {} } end,
+        RegisterAddOnSetting = function(_, _, key, db, varType, name, default)
             if db[key] == nil then db[key] = default end
+            assert(type(db[key]) == varType and type(default) == varType, "Wrong type for setting " .. name)
             local setting = { name = name }
             function setting:SetValueChangedCallback(fn) self.changed = fn end
             function setting:Get() return db[key] end
-            function setting:Toggle()
-                db[key] = not db[key]
-                client:RunAs(true, self.changed, self, db[key])
+            function setting:SetValue(value)
+                assert(type(value) == varType, "Wrong type for setting " .. name)
+                db[key] = value
+                client:RunAs(true, self.changed, self, value)
             end
+            function setting:Toggle() self:SetValue(not db[key]) end
             return setting
         end,
         CreateCheckbox = function(category, setting) category.boxes[setting.name] = setting end,
+        CreateControlTextContainer = function()
+            local container = { data = {} }
+            function container:Add(value, label) table.insert(self.data, { value = value, label = label }) end
+            function container:GetData() return self.data end
+            return container
+        end,
+        CreateDropdown = function(category, setting, options)
+            category.dropdowns[setting.name] = { setting = setting, options = options }
+        end,
         RegisterAddOnCategory = function(category) client.settingsPage = category end,
     }
 end
@@ -671,6 +683,26 @@ end
 function FakeClient:ToggleSetting(name)
     assert(self.settingsPage.boxes[name], "No setting called " .. name):Toggle()
     self:NextFrames()
+end
+
+function FakeClient:ChooseSetting(name, label)
+    local dropdown = assert(self.settingsPage.dropdowns[name], "No dropdown called " .. name)
+    for _, option in ipairs(dropdown.options()) do
+        if option.label == label then
+            dropdown.setting:SetValue(option.value)
+            self:NextFrames()
+            return
+        end
+    end
+    error("No choice called " .. label)
+end
+
+-- What a dropdown shows as chosen.
+function FakeClient:ChosenSetting(name)
+    local dropdown = self.settingsPage.dropdowns[name]
+    for _, option in ipairs(dropdown.options()) do
+        if option.value == dropdown.setting:Get() then return option.label end
+    end
 end
 
 function FakeClient:Type(text)

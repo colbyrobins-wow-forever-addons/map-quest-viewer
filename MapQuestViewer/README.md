@@ -17,7 +17,8 @@ quests. By default the quest log on the right stays as it is; see Settings.
 
 ## Settings
 
-In the game's Options, under AddOns > Map Quest Viewer. Both are off by default:
+In the game's Options, under AddOns > Map Quest Viewer. Both checkboxes are
+off by default:
 
 - **Highlight the quest in the quest log**: clicking a quest icon also scrolls
   the quest log beside the map to that quest and highlights it while the card
@@ -28,6 +29,9 @@ In the game's Options, under AddOns > Map Quest Viewer. Both are off by default:
   doesn't open in combat, with the controller interface, or when it would move
   the map to another zone; with both options on, the quest is highlighted
   instead.
+
+- **Card position**: the corner of the map the card opens in (top left by
+  default), or Custom, the spot you last dragged it to.
 
 ## Commands
 

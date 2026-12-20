@@ -171,6 +171,16 @@ assert(addon.ShouldCloseDetails({}, nil, true, 100) == false, "Details the addon
 assert(addon.InQuestLog(QuestEnv(), 100) == true and addon.InQuestLog(QuestEnv(), 999) == false)
 assert(addon.InQuestLog({}, 100) == false)
 
+-- Where the card goes.
+local function Corner(...) return table.concat({ tostring((addon.CardCorner(...))), select(2, addon.CardCorner(...)) }, " ") end
+local dragged = { point = "CENTER", x = 1, y = 2 }
+assert(Corner(nil, nil, false) == "TOPLEFT 10 -10" and Corner("TOPLEFT", dragged, false) == "TOPLEFT 10 -10")
+assert(Corner("TOPLEFT", nil, true) == "TOPLEFT 10 -40", "Below the gamepad UI's prompt")
+assert(Corner("TOPRIGHT", nil, true) == "TOPRIGHT -42 -40" and Corner("BOTTOMRIGHT", nil, true) == "BOTTOMRIGHT -42 30")
+assert(Corner("BOTTOMLEFT", nil, false) == "BOTTOMLEFT 10 30")
+assert(addon.CardCorner("CUSTOM", dragged, true) == nil, "A dragged card goes where it was put")
+assert(Corner("CUSTOM", nil, false) == "TOPLEFT 10 -10", "Custom without a spot yet")
+
 -- Scrolling a list row into view: rows already in view stay put.
 assert(addon.ScrollToShowRow(0, 300, 600, 100, 20) == nil, "A row in view stays put")
 assert(addon.ScrollToShowRow(0, 300, 600, 400, 20) == 300, "A row below lands a third of the way down")
@@ -268,10 +278,10 @@ assert(wired.RegisterSettings({}, function() end) == false, "A client without th
 -- Blizzard's settings: each writes its default when unset, like the client.
 local checkboxes, addOnCategory = {}, nil
 Settings = {
-    VarType = { Boolean = "boolean" },
+    VarType = { Boolean = "boolean", String = "string" },
     RegisterVerticalLayoutCategory = function(name) return { name = name } end,
     RegisterAddOnSetting = function(_, variable, key, db, varType, name, default)
-        assert(type(variable) == "string" and type(db) == "table" and varType == "boolean" and type(name) == "string")
+        assert(type(variable) == "string" and type(db) == "table" and varType == type(default) and type(name) == "string")
         if db[key] == nil then db[key] = default end
         local setting = { key = key }
         function setting:SetValueChangedCallback(fn) self.changed = fn end

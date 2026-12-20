@@ -70,6 +70,18 @@ function addon.QuestIDFromLogRow(env, row)
     return type(row) == "table" and ValidQuestID(Clean(env, row.questID)) or nil
 end
 
+-- Where the card goes on the map: the corner to anchor to, and how far in.
+-- Nil for the spot it was dragged to. Clear of Blizzard's buttons down the
+-- map's right side and, with the gamepad UI, of its prompt along the top.
+function addon.CardCorner(position, saved, gamepadUI)
+    if position == "CUSTOM" and type(saved) == "table" and saved.point then return nil end
+    local top = gamepadUI and -40 or -10
+    if position == "TOPRIGHT" then return position, -42, top end
+    if position == "BOTTOMLEFT" then return position, 10, 30 end
+    if position == "BOTTOMRIGHT" then return position, -42, 30 end
+    return "TOPLEFT", 10, top
+end
+
 -- The scroll offset that brings a list row into view, or nil when it is
 -- already fully shown (or nothing can be worked out). offset: the current
 -- scroll; view: the visible height; range: the most the list scrolls;

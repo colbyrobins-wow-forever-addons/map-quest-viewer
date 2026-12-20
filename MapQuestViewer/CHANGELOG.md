@@ -6,6 +6,11 @@
   quest's icon glow on the map.
 - With the quest card open, clicking another quest's name or icon in the quest
   log beside the map now switches the card to that quest.
+- New setting, **Card position**: open the card in any corner of the map, which
+  also works without a mouse. Dragging the card still works and sets it to
+  Custom; a card you already moved stays where it is.
+- With the controller interface, the card opens lower, to clear the prompt at
+  the top of the map.
 
 ## 0.3.1 - 2026-12-18
 

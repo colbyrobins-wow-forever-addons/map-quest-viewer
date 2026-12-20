@@ -20,20 +20,29 @@ local function Print(text)
     DEFAULT_CHAT_FRAME:AddMessage("|cffe6b85cMap Quest Viewer|r: " .. text)
 end
 
+local function GamepadUI()
+    local input = _G.InputUtil
+    if type(input) ~= "table" or type(input.IsGamepadUIEnabled) ~= "function" then return false end
+    local ok, on = pcall(input.IsGamepadUIEnabled)
+    return ok and on == true
+end
+
 local function PlaceCard()
+    if not card then return end
+    local saved = MapQuestViewerDB.position
+    local corner, x, y = addon.CardCorner(MapQuestViewerDB.cardPosition, saved, GamepadUI())
     card:ClearAllPoints()
-    local saved = MapQuestViewerDB and MapQuestViewerDB.position
-    if type(saved) == "table" and saved.point then
-        card:SetPoint(saved.point, UIParent, saved.relativePoint or saved.point, saved.x or 0, saved.y or 0)
+    if corner then
+        card:SetPoint(corner, WorldMapFrame.ScrollContainer or WorldMapFrame, corner, x, y)
     else
-        -- The map's top-left corner, clear of Blizzard's quest panel on the right.
-        card:SetPoint("TOPLEFT", WorldMapFrame.ScrollContainer or WorldMapFrame, "TOPLEFT", 10, -10)
+        card:SetPoint(saved.point, UIParent, saved.relativePoint or saved.point, saved.x or 0, saved.y or 0)
     end
 end
 
 function addon.SaveCardPosition(frame)
     local point, _, relativePoint, x, y = frame:GetPoint(1)
     MapQuestViewerDB.position = { point = point, relativePoint = relativePoint, x = x, y = y }
+    addon.SetCardPosition(MapQuestViewerDB, "CUSTOM")
 end
 
 -- The card's quest in Blizzard's quest list beside the map. With openInLog, its
@@ -88,13 +97,6 @@ local function ScrollLogTo(row, scroll)
     local offset = addon.ScrollToShowRow(scroll:GetVerticalScroll(), scroll:GetHeight(),
         scroll:GetVerticalScrollRange(), listTop - rowTop, row:GetHeight())
     if offset then scroll:SetVerticalScroll(offset) end
-end
-
-local function GamepadUI()
-    local input = _G.InputUtil
-    if type(input) ~= "table" or type(input.IsGamepadUIEnabled) ~= "function" then return false end
-    local ok, on = pcall(input.IsGamepadUIEnabled)
-    return ok and on == true
 end
 
 local function OpenQuestDetails(questID)
@@ -264,7 +266,6 @@ end
 local function Card()
     if not card then
         card = addon.CreateCard(WorldMapFrame)
-        PlaceCard()
         card:HookScript("OnHide", LeaveQuestLog)
         card:HookScript("OnHide", Unlight)
         card:SetScript("OnUpdate", OnCardUpdate)
@@ -281,6 +282,7 @@ local function ShowQuest(questID, button, modified)
     if c:IsShown() and c.questID == questID then
         c:Hide()
     else
+        if not c:IsShown() then PlaceCard() end -- (the gamepad UI may have been turned on or off)
         c:ShowQuest(questID)
         ShowInQuestLog(questID)
     end
@@ -457,7 +459,11 @@ loader:SetScript("OnEvent", function(self, _, name)
     if name ~= addonName then return end
     self:UnregisterEvent("ADDON_LOADED")
     MapQuestViewerDB = MapQuestViewerDB or {}
-    addon.RegisterSettings(MapQuestViewerDB, MarkLogRow)
+    -- Dragged before there was a setting for it: keep that spot.
+    if MapQuestViewerDB.cardPosition == nil and MapQuestViewerDB.position then
+        MapQuestViewerDB.cardPosition = "CUSTOM"
+    end
+    addon.RegisterSettings(MapQuestViewerDB, MarkLogRow, PlaceCard)
     if not WorldMapFrame then return end
     -- Pins come from a pool as the map changes; hook each new one once.
     hooksecurefunc(WorldMapFrame, "AcquirePin", function(map, template)
@@ -504,7 +510,8 @@ SlashCmdList.MAPQUESTVIEWER = function(msg)
     MapQuestViewerDB = MapQuestViewerDB or {}
     if type(msg) == "string" and msg:lower():match("^%s*reset%s*$") then
         MapQuestViewerDB.position = nil
-        if card then PlaceCard() end
+        addon.SetCardPosition(MapQuestViewerDB, "TOPLEFT")
+        PlaceCard()
         Print("card position reset.")
         return
     end

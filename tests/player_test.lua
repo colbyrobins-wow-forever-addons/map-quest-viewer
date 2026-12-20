@@ -380,6 +380,45 @@ Story("hovering the quest window on OpenMap's map", function()
     game:AssertHealthy()
 end)
 
+Story("choosing where the window opens", function()
+    local POSITION, CUSTOM = "Card position", "Custom (where you dragged it)"
+    local game = NewClient()
+    local function At(corner, x, y)
+        local point, _, _, gotX, gotY = game.env.MapQuestViewerCard:GetPoint()
+        assert(point == corner and gotX == x and gotY == y, "Expected " .. corner .. " " .. x .. " " .. y
+            .. ", got " .. point .. " " .. gotX .. " " .. gotY)
+    end
+    assert(game:ChosenSetting(POSITION) == "Top left")
+    game:ChooseSetting(POSITION, "Bottom right") -- before any window was opened
+    game:OpenMap()
+    game:ClickIcon(1)
+    At("BOTTOMRIGHT", -42, 30)
+    game:ChooseSetting(POSITION, "Top right") -- moves the open window
+    At("TOPRIGHT", -42, -10)
+    game:DragCardTo(200, -80)
+    assert(game:ChosenSetting(POSITION) == CUSTOM, "Dragging chooses Custom")
+    At("TOPLEFT", 200, -80)
+    game:ChooseSetting(POSITION, "Bottom left")
+    At("BOTTOMLEFT", 10, 30)
+    game:ChooseSetting(POSITION, CUSTOM)
+    At("TOPLEFT", 200, -80)
+    game:Type("/mqv reset")
+    assert(game:ChosenSetting(POSITION) == "Top left")
+    At("TOPLEFT", 10, -10)
+    game:CloseCard()
+    game.gamepad = true
+    game:PressA(1)
+    At("TOPLEFT", 10, -40)
+    game:AssertHealthy()
+    -- A window dragged in an earlier version stays where it was.
+    game = NewClient({ saved = { position = { point = "CENTER", relativePoint = "CENTER", x = 7, y = 8 } } })
+    assert(game:ChosenSetting(POSITION) == CUSTOM)
+    game:OpenMap()
+    game:ClickIcon(1)
+    At("CENTER", 7, 8)
+    game:AssertHealthy()
+end)
+
 Story("moving the window, and /mqv", function()
     local game = NewClient()
     game:OpenMap()
