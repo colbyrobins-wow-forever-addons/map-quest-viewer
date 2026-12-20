@@ -82,6 +82,15 @@ function FakeClient:BuildWidgets()
     function Methods:Show() SetShown(self, true) end
     function Methods:Hide() SetShown(self, false) end
     function Methods:GetParent() return self.parent end
+    function Methods:GetChildren()
+        local frames = {}
+        for _, child in ipairs(self.children) do
+            if child.kind ~= "Texture" and child.kind ~= "FontString" then table.insert(frames, child) end
+        end
+        return unpack(frames)
+    end
+    function Methods:IsMouseOver() return client.mouseOver == self end
+    function Methods:SetBackdropColor(...) self.backdropColor = { ... } end
     function Methods:SetParent(parent)
         for i, child in ipairs(self.parent and self.parent.children or {}) do
             if child == self then table.remove(self.parent.children, i) break end
@@ -115,7 +124,7 @@ function FakeClient:BuildWidgets()
     -- Looks only: accepted and ignored.
     for _, name in ipairs({ "SetSize", "SetWidth", "SetAllPoints", "SetFrameStrata", "SetFrameLevel",
         "SetClampedToScreen", "EnableMouse", "SetMovable", "RegisterForDrag", "StartMoving", "SetJustifyH",
-        "SetFontObject", "SetTextColor", "SetTexture", "SetBlendMode", "SetVertexColor" }) do
+        "SetFontObject", "SetTextColor", "SetTexture", "SetAtlas", "SetBackdrop", "SetBackdropBorderColor", "SetBlendMode", "SetVertexColor" }) do
         Methods[name] = function() end
     end
     self.frameMeta = { __index = Methods }
@@ -199,7 +208,12 @@ function FakeClient:NextFrames()
         for _, timer in ipairs(timers) do self:RunAs(timer.insecure, timer.fn) end
     end
     for _ = 1, 20 do
-        if #self.events == 0 and #self.timers == 0 then return end
+        if #self.events == 0 and #self.timers == 0 then
+            for _, frame in ipairs(self.frames) do
+                if frame.scripts.OnUpdate and frame:IsVisible() then self:Fire(frame, "OnUpdate", 1) end
+            end
+            return
+        end
         if self.eventsFirst then Events() Timers() else Timers() Events() end
     end
     error("The client never settles: events or timers keep coming")
@@ -430,9 +444,10 @@ end
 -- only if it is tracked.
 function FakeClient:BuildOpenMap()
     self.openMapPins = {}
+    local set = self:CreateFrame("Frame", nil, self.env.WorldMapFrame)
     self.env.OpenMapAPI = { Showing = function() return self.gamepad and "pad" or "map" end }
     for _, quest in ipairs(self.quests) do
-        local pin = self:CreateFrame("Button", nil, self.env.WorldMapFrame)
+        local pin = self:CreateFrame("Button", nil, self:CreateFrame("Frame", nil, set))
         pin.data = { id = quest.id, complete = quest.complete == true, map = quest.map }
         pin.OnClick = function()
             if not quest.untracked then self.env.C_SuperTrack.SetSuperTrackedQuestID(quest.id) end
@@ -504,7 +519,28 @@ function FakeClient:HighlightedQuest()
     return nil
 end
 
+-- The quests whose icons glow, on Blizzard's map and then OpenMap's, as "1,2".
+function FakeClient:GlowingIcons()
+    local ids = {}
+    local function Check(pin, questID)
+        for _, child in ipairs(pin.children) do
+            if child.byAddon and child:IsVisible() then table.insert(ids, questID) end
+        end
+    end
+    for pin in self.env.WorldMapFrame:EnumeratePinsByTemplate("QuestPinTemplate") do Check(pin, pin.questID) end
+    for _, pin in pairs(self.openMapPins or {}) do Check(pin, pin.data.id) end
+    return table.concat(ids, ",")
+end
+
+function FakeClient:CardLit()
+    local card = self.env.MapQuestViewerCard
+    return card ~= nil and card:IsVisible() and card.backdropColor[1] > 0.1
+end
+
 ---------------------------------------------------------------- what the player does
+
+function FakeClient:HoverCard() self.mouseOver = self.env.MapQuestViewerCard self:NextFrames() end
+function FakeClient:LeaveCard() self.mouseOver = nil self:NextFrames() end
 
 local function Mouse(client, frame, button, drag)
     client.foci = { frame }

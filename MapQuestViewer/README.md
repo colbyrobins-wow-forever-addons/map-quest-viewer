@@ -6,6 +6,7 @@ rewards (XP, money, items, and item choices). Click another icon to switch
 quests. By default the quest log on the right stays as it is; see Settings.
 
 - Objectives update live while the card is open, and turn green when done.
+- Hover the card to light it up and make that quest's icon glow on the map.
 - Hover a reward to see its item tooltip.
 - Click the same icon again, or the card's X, to close it.
 - Drag the card to move it; it remembers the spot.

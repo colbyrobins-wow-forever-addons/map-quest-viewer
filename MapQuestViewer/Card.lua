@@ -185,8 +185,6 @@ function addon.CreateCard(parent)
             tile = true, tileSize = 16, edgeSize = 16,
             insets = { left = 4, right = 4, top = 4, bottom = 4 },
         })
-        card:SetBackdropColor(0.05, 0.05, 0.08, 0.94)
-        card:SetBackdropBorderColor(0.9, 0.75, 0.4, 1)
     end
     local close = CreateFrame("Button", nil, card, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", 2, 2)
@@ -197,6 +195,20 @@ function addon.CreateCard(parent)
         Render(self, addon.BuildQuestCard(_G, questID))
         self:Show()
     end
+
+    -- Lit while the mouse is over it, its reward items and X included.
+    function card:SetLit(lit)
+        self.lit = lit
+        if not self.SetBackdropColor then return end
+        if lit then
+            self:SetBackdropColor(0.2, 0.16, 0.06, 0.96)
+            self:SetBackdropBorderColor(1, 0.95, 0.6, 1)
+        else
+            self:SetBackdropColor(0.05, 0.05, 0.08, 0.94)
+            self:SetBackdropBorderColor(0.9, 0.75, 0.4, 1)
+        end
+    end
+    card:SetLit(false)
 
     -- Objectives update live while the card is open.
     card:SetScript("OnEvent", function(self)

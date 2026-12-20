@@ -128,7 +128,9 @@ assert(addon.QuestIDFromLogRow({}, { questID = 0 }) == nil)
 assert(addon.QuestIDFromLogRow({}, nil) == nil)
 
 -- OpenMap's own quest icons.
-local function OpenMapPin(data) return { OnClick = function() end, data = data } end
+local function OpenMapPin(data)
+    return { OnClick = function() end, GetParent = function() end, data = data }
+end
 assert(addon.QuestIDFromOpenMapPin({}, OpenMapPin({ id = 100, complete = false, map = 1429 })) == 100)
 assert(addon.QuestIDFromOpenMapPin({}, OpenMapPin({ id = 100, complete = true, map = 1429 })) == 100)
 assert(addon.QuestIDFromOpenMapPin({}, OpenMapPin({ id = 100, name = "Offer", line = "", map = 1429 })) == nil,

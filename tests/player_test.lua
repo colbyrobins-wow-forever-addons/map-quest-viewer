@@ -52,6 +52,12 @@ local function Highlighted(game, want)
     assert(not want or inView, "The highlighted quest should be scrolled into view")
 end
 
+local function Lit(game, icons)
+    assert(game:CardLit() == (icons ~= nil), "The quest window should " .. (icons and "" or "not ") .. "be lit")
+    local got = game:GlowingIcons()
+    assert(got == (icons or ""), "Glowing icons: expected " .. (icons or "none") .. ", got " .. got)
+end
+
 local stories = {}
 local function Story(name, play) stories[#stories + 1] = { name = name, play = play } end
 
@@ -270,6 +276,52 @@ Story("hovering the quest list", function()
     game:AssertHealthy()
 end)
 
+Story("hovering the quest window", function()
+    local game = NewClient()
+    game:OpenMap()
+    game:ClickIcon(4)
+    Lit(game, nil)
+    game:HoverCard()
+    Lit(game, "4")
+    game:Progress(4) -- the map redraws its icons, reusing the buttons
+    Lit(game, "4")
+    game:ClickIcon(2)
+    Lit(game, "2")
+    game:LeaveCard()
+    Lit(game, nil)
+    game:EnterCombat()
+    game:HoverCard()
+    Lit(game, "2")
+    game:CloseCard()
+    Lit(game, nil)
+    game:ClickIcon(3)
+    Lit(game, "3")
+    game:ViewMap(CITY)
+    Lit(game, "") -- its icon isn't on this map
+    game:ViewMap(ZONE)
+    game:CloseMap()
+    game.mouseOver = nil
+    game:OpenMap()
+    Lit(game, nil)
+    game:AssertHealthy()
+end)
+
+Story("hovering the quest window on OpenMap's map", function()
+    local game = NewClient({ openMap = true })
+    game:OpenMap()
+    game:ViewMap(CITY) -- Blizzard's icons here are the city's; OpenMap's are every zone's
+    game:ClickOpenMapIcon(6)
+    game:HoverCard()
+    Lit(game, "6")
+    local pins = game.openMapPins
+    pins[6].data, pins[7].data = pins[7].data, pins[6].data -- redrawn, with the buttons reused
+    game:NextFrames()
+    Lit(game, "6")
+    game:LeaveCard()
+    Lit(game, nil)
+    game:AssertHealthy()
+end)
+
 Story("moving the window, and /mqv", function()
     local game = NewClient()
     game:OpenMap()
@@ -324,6 +376,7 @@ local function Restless(seed)
         function() Do("Progress", Random(10)) end,
         function() Do("ViewMap", Random(3) == 1 and CITY or ZONE) end,
         function() if game:DetailsQuest() then Do("ClickBack") end end,
+        function() if game:CardText() then Do(game.mouseOver and "LeaveCard" or "HoverCard") end end,
     }
     local function Step()
         local pick = Random(2 * #others)
@@ -331,6 +384,13 @@ local function Restless(seed)
         game:AssertHealthy()
         if not map:IsShown() then return end
         if not game:CardText() then Highlighted(game, nil) end
+        if game:CardText() and game.mouseOver then
+            local questID = game.env.MapQuestViewerCard.questID
+            local onMap = ("," .. game:VisibleIcons() .. ","):find("," .. questID .. ",", 1, true)
+            Lit(game, onMap and tostring(questID) or "")
+        else
+            Lit(game, nil)
+        end
         if game.combat then return end
         if not game:CardText() then Details(game, nil) end
         -- After a fight, icons come back with the map's next redraw.

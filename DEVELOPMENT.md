@@ -26,6 +26,19 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-19: Highlight on hovering the quest card
+
+- Hovering the card lights it up and puts a glow on its quest's icons, on
+  Blizzard's map and OpenMap's. No version change; based on `5cb5216`.
+- The glow is the addon's own frame. `POIButtonHighlightManager` and
+  `SetHighlightedQuestID` are not called: the first is read while Blizzard sets
+  up its quest pins, so calling it from addon code could taint them.
+- OpenMap has no API for its icons; they are found from the frame of the one
+  that was clicked, so they glow only once one of them has been clicked.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending: the card's and the icon's look, hovering reward
+  items and the X, leaving the card, switching quests, combat, OpenMap.
+
 ## 2026-12-10: Carried forward (0.1.0 to 0.2.0)
 
 - In-game: the card, ready state, item rewards, and the close-map fix are

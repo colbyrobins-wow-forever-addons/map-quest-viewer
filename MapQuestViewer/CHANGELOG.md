@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Moving the mouse over the quest card lights up the card and makes that
+  quest's icon glow on the map.
+
 ## 0.3.1 - 2026-12-18
 
 - Fixed a Lua error at login (`VignetteDataProvider.lua`, "attempt to index

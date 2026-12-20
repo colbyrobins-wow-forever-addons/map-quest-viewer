@@ -194,11 +194,80 @@ local function LeaveQuestLog()
     CloseDetails()
 end
 
+-- While the mouse is over the card, the card lights up and its quest's icons on
+-- the map glow. The glows are the addon's own frames: Blizzard's highlight
+-- (POIButtonHighlightManager) is read as it sets up its quest pins, so setting
+-- it from addon code risks those pins being blocked in combat.
+local GLOW_REFRESH = 0.1 -- seconds: the maps redraw their icons, reusing the buttons
+local glows = {}
+local openMapIcons -- OpenMap's frame holding its quest icons, known once one was pressed
+local sinceGlow = 0
+
+local function GlowOn(icon, n)
+    local glow = glows[n]
+    if not glow then
+        glow = CreateFrame("Frame")
+        glow:SetSize(75, 75) -- as Blizzard's own glow on a quest pin
+        local texture = glow:CreateTexture(nil, "BACKGROUND")
+        texture:SetAllPoints()
+        texture:SetAtlas("ui-questpoi-outerglow")
+        texture:SetBlendMode("ADD")
+        glows[n] = glow
+    end
+    glow:SetParent(icon)
+    glow:ClearAllPoints()
+    glow:SetPoint("CENTER", icon, "CENTER", 0, 0)
+    glow:SetFrameLevel(icon:GetFrameLevel())
+    glow:Show()
+end
+
+-- Glows on every icon showing for the quest, or on none without one.
+local function GlowIcons(questID)
+    local n = 0
+    if questID then
+        for pin in WorldMapFrame:EnumeratePinsByTemplate(PIN_TEMPLATE) do
+            if pin:IsVisible() and addon.QuestIDFromPin(pin) == questID then
+                n = n + 1
+                GlowOn(pin, n)
+            end
+        end
+        if openMapIcons then
+            -- OpenMap keeps its icons in cells, each covering a part of the world.
+            for _, cell in ipairs({ openMapIcons:GetChildren() }) do
+                for _, icon in ipairs({ cell:GetChildren() }) do
+                    if icon:IsVisible() and addon.QuestIDFromOpenMapPin(_G, icon) == questID then
+                        n = n + 1
+                        GlowOn(icon, n)
+                    end
+                end
+            end
+        end
+    end
+    for i = n + 1, #glows do glows[i]:Hide() end
+end
+
+local function Unlight()
+    if not (card and card.lit) then return end
+    card:SetLit(false)
+    GlowIcons(nil)
+end
+
+local function OnCardUpdate(self, elapsed)
+    if not self:IsMouseOver() then return Unlight() end
+    sinceGlow = sinceGlow + elapsed
+    if self.lit and sinceGlow < GLOW_REFRESH then return end
+    sinceGlow = 0
+    if not self.lit then self:SetLit(true) end
+    GlowIcons(self.questID)
+end
+
 local function Card()
     if not card then
         card = addon.CreateCard(WorldMapFrame)
         PlaceCard()
         card:HookScript("OnHide", LeaveQuestLog)
+        card:HookScript("OnHide", Unlight)
+        card:SetScript("OnUpdate", OnCardUpdate)
     end
     return card
 end
@@ -252,7 +321,10 @@ end
 local function OpenMapQuestID(frame)
     if not _G.OpenMapAPI or not frame then return nil end
     local ok, questID = pcall(addon.QuestIDFromOpenMapPin, _G, frame)
-    return ok and questID or nil
+    if not (ok and questID) then return nil end
+    local cell = frame:GetParent()
+    openMapIcons = cell and cell:GetParent() or openMapIcons
+    return questID
 end
 
 local pressed -- { frame, x, y }: a left press on one of OpenMap's quest icons
@@ -387,6 +459,7 @@ loader:SetScript("OnEvent", function(self, _, name)
         if card then
             card:Hide()
             card.questID = nil
+            Unlight()
             LeaveQuestLog() -- (hidden with the map already, the card may run no OnHide of its own)
         end
     end)
