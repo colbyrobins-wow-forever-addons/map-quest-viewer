@@ -26,6 +26,17 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-20: 0.4.0 release preparation
+
+- User said "works great" and asked to deploy a new release. Recorded as
+  acceptance of the build and release and publication authorization. Individual
+  checks, including any with a controller, were not separately reported.
+- Minor release 0.4.0 (new features): TOC version and notes,
+  `MapQuestViewer/CHANGELOG.md`, both READMEs, `release/changelog-0.4.0.md`,
+  `release/curseforge-description.md`, and `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `bde39c1`.
+- Local: `scripts/check.ps1` passed on the prepared files.
+
 ## 2026-12-20: Card position setting
 
 - Controller players had no way to move the card. A **Card position** dropdown

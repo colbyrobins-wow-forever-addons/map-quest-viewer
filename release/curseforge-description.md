@@ -19,11 +19,16 @@ more opening a quest's details, losing the quest list, and clicking Back.
   of the map and its tooltip shows the same rewards.
 - **The quest log stays put:** by default, Blizzard's quest log on the right of
   the map is left alone. Two options can link it to your clicks; see Settings.
-- **Movable:** drag the card anywhere; it remembers the spot.
+- **Easy to find on the map:** hover the card and its quest's icon glows.
+- **Follows the quest log:** with the card open, click another quest's name or
+  icon in the quest log and the card switches to it.
+- **Movable:** drag the card anywhere and it remembers the spot, or pick a
+  corner of the map in the settings, no mouse needed.
 
 ## Settings
 
-In the game's Options, under AddOns > Map Quest Viewer. Both are off by default:
+In the game's Options, under AddOns > Map Quest Viewer. Both checkboxes are
+off by default:
 
 - **Highlight the quest in the quest log:** clicking a quest icon also scrolls
   the quest log to that quest and highlights it while the card is open.
@@ -33,6 +38,8 @@ In the game's Options, under AddOns > Map Quest Viewer. Both are off by default:
   controller interface, or when it would move the map to another zone. If you
   see "Interface action failed because of an AddOn" in combat with this on,
   turn it off and `/reload`.
+- **Card position:** the corner of the map the card opens in (top left by
+  default), or Custom, the spot you last dragged it to.
 
 ## Commands
 

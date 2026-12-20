@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-20
 
 - Moving the mouse over the quest card lights up the card and makes that
   quest's icon glow on the map.
