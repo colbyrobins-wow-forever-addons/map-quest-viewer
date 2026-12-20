@@ -3,6 +3,56 @@
 Log entries from published releases, moved here unchanged from
 `DEVELOPMENT.md` when each release is published. Newest first.
 
+## 2026-12-20: 0.4.0 release preparation
+
+- User said "works great" and asked to deploy a new release. Recorded as
+  acceptance of the build and release and publication authorization. Individual
+  checks, including any with a controller, were not separately reported.
+- Minor release 0.4.0 (new features): TOC version and notes,
+  `MapQuestViewer/CHANGELOG.md`, both READMEs, `release/changelog-0.4.0.md`,
+  `release/curseforge-description.md`, and `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `bde39c1`.
+- Local: `scripts/check.ps1` passed on the prepared files.
+- Published 2026-12-20: `main` and tag `v0.4.0` pushed on request. Workflow
+  run 50594536145 passed (check, release) and uploaded
+  `MapQuestViewer-v0.4.0-forever.zip` to CurseForge project 1856733 as
+  1.60.1, type Release. The GitHub Release ZIP holds only `MapQuestViewer/`,
+  and its 7 files match the tag apart from line endings.
+
+## 2026-12-20: Card position setting
+
+- Controller players had no way to move the card. A **Card position** dropdown
+  picks a corner of the map; dragging sets it to Custom, and spots saved by
+  earlier versions become Custom. `/mqv reset` goes back to the top left.
+- Offsets come from Blizzard's source, not from seeing them in game: 42 in from
+  the right for its map buttons, and 40 down with the gamepad UI for its prompt.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending: each corner, dragging, and a saved spot. With a
+  controller: using the dropdown, and the card against the prompt on Blizzard's
+  map and in OpenMap's controller view.
+
+## 2026-12-19: The open card follows the quest log
+
+- The user found in testing that clicking another quest in the log left the old
+  quest's card up. An open card now switches on a left click on a quest's name
+  or icon there; a closed card stays closed, and the same quest leaves it open.
+- With `openInLog`, a log icon click does not open that quest's details.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In game: the user reports it is working, without listing checks.
+
+## 2026-12-19: Highlight on hovering the quest card
+
+- Hovering the card lights it up and puts a glow on its quest's icons, on
+  Blizzard's map and OpenMap's. No version change; based on `5cb5216`.
+- The glow is the addon's own frame. `POIButtonHighlightManager` and
+  `SetHighlightedQuestID` are not called: the first is read while Blizzard sets
+  up its quest pins, so calling it from addon code could taint them.
+- OpenMap has no API for its icons; they are found from the frame of the one
+  that was clicked, so they glow only once one of them has been clicked.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending: the card's and the icon's look, hovering reward
+  items and the X, leaving the card, switching quests, combat, OpenMap.
+
 ## 2026-12-18: 0.3.1 release preparation
 
 - User reported the error is gone in game and asked to prepare 0.3.1. The
