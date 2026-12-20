@@ -26,6 +26,15 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-19: The open card follows the quest log
+
+- The user found in testing that clicking another quest in the log left the old
+  quest's card up. An open card now switches on a left click on a quest's name
+  or icon there; a closed card stays closed, and the same quest leaves it open.
+- With `openInLog`, a log icon click does not open that quest's details.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending: names and icons in the log, with each setting on.
+
 ## 2026-12-19: Highlight on hovering the quest card
 
 - Hovering the card lights it up and puts a glow on its quest's icons, on

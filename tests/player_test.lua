@@ -276,6 +276,64 @@ Story("hovering the quest list", function()
     game:AssertHealthy()
 end)
 
+Story("picking quests in the quest log", function()
+    local game = NewClient()
+    game:ToggleSetting(HIGHLIGHT)
+    game:OpenMap()
+    game:ClickLogIcon(2)
+    NoCard(game) -- the log never opens the window
+    game:ClickIcon(1)
+    game:ClickLogIcon(3)
+    Shows(game, "Quest C") Details(game, nil) Highlighted(game, 3)
+    game:HoverCard()
+    Lit(game, "3")
+    game:LeaveCard()
+    game:ClickLogIcon(3)
+    Shows(game, "Quest C") -- the same quest again leaves it open
+    game:ClickLogIcon(4, "RightButton")
+    game:ClickLogRow(4, "RightButton")
+    game.modifiers.shift = true
+    game:ClickLogIcon(4)
+    game:ClickLogRow(4)
+    game.modifiers.shift = false
+    Shows(game, "Quest C")
+    game:Progress(3) -- the list redraws, reusing its buttons
+    game:EnterCombat()
+    game:ClickLogIcon(9)
+    Shows(game, "Quest I")
+    game:LeaveCombat()
+    game:ClickLogRow(5)
+    Shows(game, "Quest E") Details(game, 5)
+    game:CloseCard()
+    Details(game, 5) -- the player's page, so it stays
+    game:ClickBack()
+    game:ClickLogRow(6)
+    NoCard(game) Details(game, 6)
+    game:AssertHealthy()
+end)
+
+Story("picking quests in the log after the addon opened one there", function()
+    local game = NewClient()
+    game:ToggleSetting(OPEN)
+    game:OpenMap()
+    game:ClickIcon(1)
+    Details(game, 1)
+    game:ClickBack()
+    game:ClickLogRow(2)
+    Shows(game, "Quest B") Details(game, 2)
+    game:CloseCard()
+    Details(game, 2)
+    game:ClickBack()
+    game:ClickIcon(3)
+    game:ClickBack()
+    game:ClickLogIcon(4)
+    Shows(game, "Quest D") Details(game, nil) Icons(game, ALL_ICONS)
+    game:Type("/mqv off")
+    game:ClickLogIcon(5)
+    NoCard(game)
+    game:AssertHealthy()
+end)
+
 Story("hovering the quest window", function()
     local game = NewClient()
     game:OpenMap()
@@ -369,6 +427,12 @@ local function Restless(seed)
         assert(game.map == before, "A click moved the map")
     end
     local others = {
+        function()
+            if not map:IsShown() or game:DetailsQuest() then return end
+            local open, id = game:CardText(), Random(10)
+            Do("ClickLogIcon", id)
+            if open then Shows(game, "Quest " .. string.char(64 + id)) else NoCard(game) end
+        end,
         function() if game:CardText() then Do("CloseCard") end end,
         function() Do(map:IsShown() and "CloseMap" or "OpenMap") end,
         function() Do(game.combat and "LeaveCombat" or "EnterCombat") end,

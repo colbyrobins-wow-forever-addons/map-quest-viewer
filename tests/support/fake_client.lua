@@ -334,18 +334,48 @@ function FakeClient:BuildWorldMap()
         for n = #rows + 1, slot do
             rows[n] = client:CreateFrame("Button", nil, scroll.Contents)
             rows[n].shown, rows[n].height = false, ROW
+            rows[n]:SetScript("OnClick", function(self, button)
+                if button == "LeftButton" and not client.modifiers.shift then
+                    env.QuestMapFrame_ShowQuestDetails(self.questID)
+                end
+            end)
             rows[n].GetTop = function(self) return scroll.Contents:GetTop() - (self.line - 1) * ROW end
         end
         return rows[slot]
     end
+    -- Each quest's icon in the list, from a pool of its own.
+    local icons = {}
+    scroll.Contents.buttonPool = { EnumerateActive = function()
+        local i = 0
+        return function()
+            repeat i = i + 1 until not icons[i] or icons[i].shown
+            return icons[i]
+        end
+    end }
+    local function LogIcon(slot)
+        if not icons[slot] then
+            local icon = client:CreateFrame("Button", nil, scroll.Contents)
+            function icon:GetQuestID() return self.logQuest end
+            icon:SetScript("OnClick", function(self, button)
+                self.selected, self.questID = client.superTracked == self.logQuest, self.logQuest
+                client:ClickBlizzardPin(self, button)
+            end)
+            icons[slot] = icon
+        end
+        return icons[slot]
+    end
     env.QuestLogQuests_Update = function()
         for _, row in ipairs(rows) do row:Hide() end
+        for _, icon in ipairs(icons) do icon:Hide() end
         if client.collapsed then return end
         flip = not flip
         for i, quest in ipairs(client.quests) do
             local row = Row(flip and i or #client.quests + 1 - i)
             row.questID, row.line = quest.id, i
             row:Show()
+            local icon = LogIcon(flip and i or #client.quests + 1 - i)
+            icon.logQuest = quest.id
+            icon:Show()
         end
     end
     env.QuestMapLogTitleButton_OnEnter = function(row)
@@ -610,9 +640,20 @@ function FakeClient:LogRow(questID)
     error("Quest " .. questID .. " isn't in the quest list")
 end
 
-function FakeClient:ClickLogRow(questID)
-    self.env.QuestMapFrame_ShowQuestDetails(self:LogRow(questID).questID)
+function FakeClient:ClickLogRow(questID, button)
+    self:Fire(self:LogRow(questID), "OnClick", button or "LeftButton")
     self:NextFrames()
+end
+
+function FakeClient:ClickLogIcon(questID, button)
+    for icon in self.env.QuestScrollFrame.Contents.buttonPool:EnumerateActive() do
+        if icon:GetQuestID() == questID and icon:IsVisible() then
+            self:Fire(icon, "OnClick", button or "LeftButton")
+            self:NextFrames()
+            return
+        end
+    end
+    error("Quest " .. questID .. " has no icon in the quest list")
 end
 
 function FakeClient:HoverLogRow(questID)

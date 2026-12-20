@@ -398,6 +398,36 @@ local function HookPins(map)
     end
 end
 
+-- Clicking a quest's name or icon in the quest log beside the map: an open card
+-- switches to that quest. It never opens or closes a card, and leaves the log
+-- as the player's click put it (a name opens the quest's details page).
+local function OnLogClick(frame, button)
+    if not (card and card:IsShown() and WorldMapFrame:IsShown()) then return end
+    local modified = IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown()
+    local questID = addon.QuestIDFromPin(frame)
+    local state = { enabled = Enabled(), button = button, modified = modified, questID = questID }
+    if not addon.ShouldShowCard(state) or card.questID == questID then return end
+    card:ShowQuest(questID)
+    markedQuest = questID
+    CloseDetails() -- (only a page the addon opened for the last quest)
+    MarkLogRow()
+end
+
+local hookedLogButtons = setmetatable({}, { __mode = "k" })
+local function HookLogButtons()
+    local scroll = _G.QuestScrollFrame
+    if type(scroll) ~= "table" then return end
+    local contents = scroll.Contents
+    for _, pool in pairs({ names = scroll.titleFramePool, icons = contents and contents.buttonPool }) do
+        for button in pool:EnumerateActive() do
+            if not hookedLogButtons[button] then
+                hookedLogButtons[button] = true
+                button:HookScript("OnClick", OnLogClick)
+            end
+        end
+    end
+end
+
 -- Hovering a quest in the map's quest log list: add its rewards to the
 -- tooltip Blizzard just showed for that row.
 local function OnLogRowEnter(row)
@@ -410,7 +440,11 @@ local logRowHooked, logUpdateHooked = false, false
 local function HookLogRows()
     if not logUpdateHooked and type(_G.QuestLogQuests_Update) == "function" then
         logUpdateHooked = true
-        hooksecurefunc("QuestLogQuests_Update", MarkLogRow)
+        hooksecurefunc("QuestLogQuests_Update", function()
+            HookLogButtons() -- the list makes more buttons as it grows
+            MarkLogRow()
+        end)
+        HookLogButtons()
     end
     if logRowHooked or type(_G.QuestMapLogTitleButton_OnEnter) ~= "function" then return end
     logRowHooked = true

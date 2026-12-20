@@ -4,6 +4,8 @@
 
 - Moving the mouse over the quest card lights up the card and makes that
   quest's icon glow on the map.
+- With the quest card open, clicking another quest's name or icon in the quest
+  log beside the map now switches the card to that quest.
 
 ## 0.3.1 - 2026-12-18
 
