@@ -64,3 +64,8 @@ off by default:
 WoW Forever beta 1.60.1, interface 16001. No other addons are required.
 Works alongside OpenMap.
 Settings are saved in the `MapQuestViewerDB` saved variable.
+
+## Support
+
+This addon is free. If you enjoy it and want to say thanks, you can
+[buy me a coffee](https://buymeacoffee.com/colbyrobins).
