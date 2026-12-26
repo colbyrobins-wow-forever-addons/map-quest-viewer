@@ -10,3 +10,8 @@ next icon to switch quests.
 - Checks: `scripts/check.ps1` (Docker) or `scripts/check.sh`
 - CurseForge kit and release steps: [release/UPLOAD-GUIDE.md](release/UPLOAD-GUIDE.md)
 - License: [MIT](LICENSE)
+
+## Support
+
+This addon is free. If you enjoy it and want to say thanks, you can
+[buy me a coffee](https://buymeacoffee.com/colbyrobins).
