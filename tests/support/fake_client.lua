@@ -272,7 +272,8 @@ function FakeClient:BuildQuestApi()
             if not entry then return nil end
             local q = entry.quest
             if not q then return { title = entry.title, isHeader = true, isCollapsed = client.collapsed[entry.title] == true, questID = 0 } end
-            return { title = q.title, level = q.level, questID = q.id, isHeader = false }
+            return { title = q.title, level = q.level, questID = q.id, isHeader = false,
+                isTask = q.isTask == true, isHidden = q.isHidden == true, isBounty = q.isBounty == true }
         end,
         GetTitleForQuestID = function(id) local q = client:Quest(id) return q and q.title end,
         IsComplete = function(id) local q = client:Quest(id) return q ~= nil and q.complete == true end,
@@ -809,9 +810,10 @@ function FakeClient:ClickLogButton(text)
     self:NextFrames()
 end
 
-function FakeClient:TravelTo(map)
+-- event: what the game sends for it, if not a change of zone.
+function FakeClient:TravelTo(map, event)
     self.at = map
-    self:SendEvent("ZONE_CHANGED_NEW_AREA")
+    self:SendEvent(event or "ZONE_CHANGED_NEW_AREA")
     self:NextFrames()
 end
 

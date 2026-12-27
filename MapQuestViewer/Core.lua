@@ -150,17 +150,21 @@ end
 
 -- The quests in the log for where the player is that aren't tracked yet: those
 -- under that zone's header, and any other with an icon on its map. The game
--- gives some quests no icon, so the map alone would miss them.
+-- gives some quests no icon, so the map alone would miss them. Hidden quests,
+-- tasks and bounties are left out, as in the game's own automatic tracking.
 function addon.UntrackedZoneQuests(env)
     local log = type(env.C_QuestLog) == "table" and env.C_QuestLog or {}
     local seen, quests = {}, {}
     for _, questID in ipairs(addon.TrackedQuests(env)) do seen[questID] = true end
     local function Add(questID)
         questID = ValidQuestID(Clean(env, questID))
-        if questID and not seen[questID] and addon.InQuestLog(env, questID) then
-            seen[questID] = true
-            quests[#quests + 1] = questID
-        end
+        if not questID or seen[questID] then return end
+        seen[questID] = true
+        local index = ValidQuestID(Clean(env, Call(log.GetLogIndexForQuestID, questID)))
+        local info = index and Call(log.GetInfo, index)
+        if type(info) ~= "table" or Clean(env, info.isHidden) == true or Clean(env, info.isTask) == true
+            or Clean(env, info.isBounty) == true then return end
+        quests[#quests + 1] = questID
     end
     local maps, names = PlayerMaps(env)
     local here = false -- under a header for this zone
@@ -169,7 +173,7 @@ function addon.UntrackedZoneQuests(env)
         if type(info) == "table" then
             if Clean(env, info.isHeader) == true then
                 here = names[Text(env, info.title) or ""] == true
-            elseif here and Clean(env, info.isHidden) ~= true then
+            elseif here then
                 Add(info.questID)
             end
         end

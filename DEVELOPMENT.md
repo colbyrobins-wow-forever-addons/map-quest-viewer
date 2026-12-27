@@ -26,6 +26,21 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-26: Review fixes for Track Zone Quests
+
+- It now leaves out hidden quests, tasks and bounties, which could have left
+  the button clickable with nothing it could track, and it updates on entering
+  or leaving a cave or building with the map open.
+- Open risk from the review, for this button and Untrack All: the tracking event
+  is synchronous, so Blizzard's objective tracker updates in the addon's call.
+  OpenMap's source reports tainted "secret" aura errors and a tracker that stops
+  updating from that, in or out of combat. The fake client can't show it.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending, before any release: with script errors on, click
+  both buttons, then fight and make quest progress; no errors, and the tracker
+  keeps updating. Also the button on entering a cave with the map open.
+- No version change (TOC stays 0.4.0); based on `aa6919a`.
+
 ## 2026-12-26: Collapse All button
 
 - User asked for a button to collapse or expand every zone in the quest log. One

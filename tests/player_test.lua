@@ -540,6 +540,18 @@ Story("tracking the quests of the zone the player is in", function()
     game:ClickLogButton(TRACK_ZONE)
     Tracked(ALL_ICONS, false)
     game:Quest(1).noIcon, game:Quest(5).noIcon, game:Quest(3).header = nil, nil, nil
+    -- Into a cave and out again with the map open.
+    game:Quest(9).map = CAVE
+    game:TravelTo(CAVE, "ZONE_CHANGED_INDOORS")
+    Tracked(ALL_ICONS, true)
+    game:TravelTo(ZONE, "ZONE_CHANGED")
+    Tracked(ALL_ICONS, false)
+    -- Tasks, hidden quests and bounties aren't tracked, icon or not.
+    game:ClickLogButton(UNTRACK)
+    game:Quest(4).isTask, game:Quest(6).isHidden, game:Quest(8).isBounty = true, true, true
+    game:ClickLogButton(TRACK_ZONE)
+    Tracked("1,2,3,5,7,10", false)
+    game:Quest(4).isTask, game:Quest(6).isHidden, game:Quest(8).isBounty = nil, nil, nil
     -- Somewhere without a map.
     game:ClickLogButton(UNTRACK)
     game:TravelTo(nil)
