@@ -26,6 +26,16 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-26: Track Zone Quests missed a quest
+
+- Reported in game: the first quest under the current zone in the quest log was
+  not tracked. Likely cause, not confirmed in game: `GetQuestsOnMap` leaves out
+  quests without a map icon. Quests under the zone's header in the log are now
+  tracked as well as those with an icon there.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending: that the reported quest is now tracked.
+- No version change (TOC stays 0.4.0); based on `5fb03f8`.
+
 ## 2026-12-26: Track Zone Quests button
 
 - User asked for a button to track the quests in the current location. Taken as

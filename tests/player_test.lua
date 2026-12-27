@@ -529,6 +529,16 @@ Story("tracking the quests of the zone the player is in", function()
     game:TravelTo(CAVE)
     game:ClickLogButton(TRACK_ZONE)
     Tracked("1,2,3,4,5,6,7,8,9,10", false)
+    -- Quests the game gives no icon, the first in the log included, are found
+    -- under the zone's header. One filed under another zone is found by its icon.
+    game:ClickLogButton(UNTRACK)
+    game:TravelTo(ZONE)
+    game:Quest(9).map = CITY
+    game:Quest(1).noIcon, game:Quest(5).noIcon = true, true
+    game:Quest(3).header = "Westfall"
+    game:ClickLogButton(TRACK_ZONE)
+    Tracked(ALL_ICONS, false)
+    game:Quest(1).noIcon, game:Quest(5).noIcon, game:Quest(3).header = nil, nil, nil
     -- Somewhere without a map.
     game:ClickLogButton(UNTRACK)
     game:TravelTo(nil)

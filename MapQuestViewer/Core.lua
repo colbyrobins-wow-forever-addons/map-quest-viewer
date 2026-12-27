@@ -128,35 +128,56 @@ function addon.UntrackAll(env)
 end
 
 -- The maps of where the player is: the zone, or a cave or building with a map
--- of its own and the zone around it.
+-- of its own and the zone around it. Also their names, as a set.
 local MICRO_MAP = 5 -- Enum.UIMapType.Micro
 local function PlayerMaps(env)
     local api = type(env.C_Map) == "table" and env.C_Map or {}
-    local maps = {}
+    local maps, names = {}, {}
+    local zone = Text(env, Call(env.GetRealZoneText))
+    if zone then names[zone] = true end
     local mapID = ValidQuestID(Clean(env, Call(api.GetBestMapForUnit, "player")))
     while mapID and #maps < 5 do
         maps[#maps + 1] = mapID
         local info = Call(api.GetMapInfo, mapID)
-        local micro = type(info) == "table" and Clean(env, info.mapType) == MICRO_MAP
+        info = type(info) == "table" and info or {}
+        local name = Text(env, info.name)
+        if name then names[name] = true end
+        local micro = Clean(env, info.mapType) == MICRO_MAP
         mapID = micro and ValidQuestID(Clean(env, info.parentMapID)) or nil
     end
-    return maps
+    return maps, names
 end
 
--- The quests in the log with something to do where the player is (an icon on
--- that zone's map) that aren't tracked yet.
+-- The quests in the log for where the player is that aren't tracked yet: those
+-- under that zone's header, and any other with an icon on its map. The game
+-- gives some quests no icon, so the map alone would miss them.
 function addon.UntrackedZoneQuests(env)
     local log = type(env.C_QuestLog) == "table" and env.C_QuestLog or {}
     local seen, quests = {}, {}
     for _, questID in ipairs(addon.TrackedQuests(env)) do seen[questID] = true end
-    for _, mapID in ipairs(PlayerMaps(env)) do
+    local function Add(questID)
+        questID = ValidQuestID(Clean(env, questID))
+        if questID and not seen[questID] and addon.InQuestLog(env, questID) then
+            seen[questID] = true
+            quests[#quests + 1] = questID
+        end
+    end
+    local maps, names = PlayerMaps(env)
+    local here = false -- under a header for this zone
+    for i = 1, Count(env, Call(log.GetNumQuestLogEntries)) do
+        local info = Call(log.GetInfo, i)
+        if type(info) == "table" then
+            if Clean(env, info.isHeader) == true then
+                here = names[Text(env, info.title) or ""] == true
+            elseif here and Clean(env, info.isHidden) ~= true then
+                Add(info.questID)
+            end
+        end
+    end
+    for _, mapID in ipairs(maps) do
         local onMap = Call(log.GetQuestsOnMap, mapID)
         for _, info in ipairs(type(onMap) == "table" and onMap or {}) do
-            local questID = ValidQuestID(Clean(env, info.questID))
-            if questID and not seen[questID] and addon.InQuestLog(env, questID) then
-                seen[questID] = true
-                quests[#quests + 1] = questID
-            end
+            Add(info.questID)
         end
     end
     return quests

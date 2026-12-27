@@ -231,11 +231,37 @@ end
 
 function FakeClient:BuildQuestApi()
     local client, env = self, self.env
+    -- The log's entries: each zone's header, then its quests. A quest is under
+    -- quest.header, or else the zone it is on the map of.
+    client.zoneNames = { [1429] = "Elwynn Forest", [1453] = "Stormwind City" }
+    local function Entries()
+        local zones, byZone = {}, {}
+        for _, quest in ipairs(client.quests) do
+            local zone = quest.header or client.zoneNames[quest.map] or "Elsewhere"
+            if not byZone[zone] then
+                byZone[zone] = {}
+                table.insert(zones, zone)
+            end
+            table.insert(byZone[zone], quest)
+        end
+        local entries = {}
+        for _, zone in ipairs(zones) do
+            table.insert(entries, { title = zone, isHeader = true })
+            for _, quest in ipairs(byZone[zone]) do table.insert(entries, { quest = quest }) end
+        end
+        return entries
+    end
     env.C_QuestLog = {
-        GetLogIndexForQuestID = function(id) return (select(2, client:Quest(id))) end,
+        GetNumQuestLogEntries = function() return #Entries(), #client.quests end,
+        GetLogIndexForQuestID = function(id)
+            for i, entry in ipairs(Entries()) do if entry.quest and entry.quest.id == id then return i end end
+        end,
         GetInfo = function(i)
-            local q = client.quests[i]
-            return q and { title = q.title, level = q.level, questID = q.id }
+            local entry = Entries()[i]
+            if not entry then return nil end
+            local q = entry.quest
+            if not q then return { title = entry.title, isHeader = true, questID = 0 } end
+            return { title = q.title, level = q.level, questID = q.id, isHeader = false }
         end,
         GetTitleForQuestID = function(id) local q = client:Quest(id) return q and q.title end,
         IsComplete = function(id) local q = client:Quest(id) return q ~= nil and q.complete == true end,
@@ -271,7 +297,7 @@ function FakeClient:BuildQuestApi()
     env.C_QuestLog.GetQuestsOnMap = function(map)
         local list = {}
         for _, quest in ipairs(client.quests) do
-            if quest.map == map then table.insert(list, { questID = quest.id, mapID = map }) end
+            if quest.map == map and not quest.noIcon then table.insert(list, { questID = quest.id, mapID = map }) end
         end
         table.insert(list, { questID = 999, mapID = map }) -- one that isn't in the log
         return list
@@ -282,9 +308,10 @@ function FakeClient:BuildQuestApi()
     env.C_Map = {
         GetBestMapForUnit = function() return client.at end,
         GetMapInfo = function(id)
-            return { mapID = id, mapType = client.caves[id] and 5 or 3, parentMapID = client.caves[id] or 947 }
+            return { mapID = id, name = client.zoneNames[id], mapType = client.caves[id] and 5 or 3, parentMapID = client.caves[id] or 947 }
         end,
     }
+    env.GetRealZoneText = function() return client.zoneNames[client.caves[client.at] or client.at] or "" end
     env.QuestUtil = { CanRemoveQuestWatch = function() return not client.newPlayer end }
     -- The change is announced by an event that comes later, not inside the call.
     env.C_SuperTrack = { SetSuperTrackedQuestID = function(id)
@@ -293,7 +320,7 @@ function FakeClient:BuildQuestApi()
         client:QueueEvent("SUPER_TRACKING_CHANGED")
     end }
     env.GetQuestUiMapID = function(id) local q = client:Quest(id) return q and (q.turnInMap or q.map) or 0 end
-    env.GetQuestLogQuestText = function(i) return "", client.quests[i] and "About " .. client.quests[i].title end
+    env.GetQuestLogQuestText = function(i) return "", "About " .. Entries()[i].quest.title end
     env.GetQuestLogRewardXP = function(id) local q = client:Quest(id) return q and q.xp or 0 end
     env.GetQuestLogRewardMoney = function() return 0 end
     env.GetNumQuestLogRewards = function(id) local q = client:Quest(id) return q and q.item and 1 or 0 end
@@ -350,7 +377,7 @@ function FakeClient:BuildWorldMap()
         active = {}
         local focused = details.questID
         for _, quest in ipairs(client.quests) do
-            if quest.map == client.map and (not focused or focused == quest.id) then
+            if quest.map == client.map and not quest.noIcon and (not focused or focused == quest.id) then
                 local pin = map:AcquirePin(self:GetPinTemplate())
                 pin.questID, pin.selected = quest.id, client.superTracked == quest.id
             end

@@ -4,8 +4,8 @@
 
 - New **Untrack All** button under the quest log's search bar: unchecks every
   tracked quest at once. Not in combat.
-- New **Track Zone Quests** button beside it: tracks every quest with an icon on
-  the map of the zone you are in, keeping those already tracked. Not in combat.
+- New **Track Zone Quests** button beside it: tracks every quest for the
+  zone you are in, keeping those already tracked. Not in combat.
 
 ## 0.4.0 - 2026-12-20
 
