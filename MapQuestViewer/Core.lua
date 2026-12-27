@@ -103,6 +103,30 @@ function addon.InQuestLog(env, questID)
     return ValidQuestID(Clean(env, Call(log.GetLogIndexForQuestID, questID))) ~= nil
 end
 
+-- The quests being tracked (checked in the quest log), collapsed zones' included.
+function addon.TrackedQuests(env)
+    local log = type(env.C_QuestLog) == "table" and env.C_QuestLog or {}
+    local quests = {}
+    for i = 1, Count(env, Call(log.GetNumQuestWatches)) do
+        quests[#quests + 1] = ValidQuestID(Clean(env, Call(log.GetQuestIDForQuestWatchIndex, i)))
+    end
+    return quests
+end
+
+-- Whether there is anything to untrack, and the game allows it: not in combat,
+-- where the map redrawing its icons for it would be blocked, nor for new
+-- players the game doesn't let untrack quests.
+function addon.CanUntrackAll(env, inCombat)
+    if inCombat or #addon.TrackedQuests(env) == 0 then return false end
+    local util = type(env.QuestUtil) == "table" and env.QuestUtil or {}
+    return Call(util.CanRemoveQuestWatch) ~= false
+end
+
+function addon.UntrackAll(env)
+    -- (listed first: the watch list shifts as quests leave it)
+    for _, questID in ipairs(addon.TrackedQuests(env)) do Call(env.C_QuestLog.RemoveQuestWatch, questID) end
+end
+
 -- Whether a map click should open the quest's details page in the quest log
 -- beside the map. state: questID, inLog, logShown (the quest log panel is
 -- showing), detailsQuestID (whose details already show), inCombat, gamepadUI,

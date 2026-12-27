@@ -14,6 +14,9 @@ quests. By default the quest log on the right stays as it is; see Settings.
 - Drag the card to move it; it remembers the spot.
 - Hover a quest in the quest list on the right to see its rewards (XP, money,
   items, and choices) in its tooltip.
+- **Untrack All**, under the quest log's search bar, unchecks every tracked
+  quest at once, including those under collapsed zones. It is grey when nothing
+  is tracked and in combat.
 
 ## Settings
 

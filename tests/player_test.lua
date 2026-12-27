@@ -443,6 +443,61 @@ Story("moving the window, and /mqv", function()
     game:AssertHealthy()
 end)
 
+Story("untracking every quest", function()
+    local game = NewClient()
+    local scroll = game.env.QuestScrollFrame
+    local function Tracked(want, enabled)
+        assert(game:TrackedQuests() == want, "Tracked: expected " .. want .. ", got " .. game:TrackedQuests())
+        assert(not game:UntrackButton().disabled == enabled, "Untrack All should be " .. (enabled and "on" or "grey"))
+    end
+    -- How far below the top of the quest log the list, search bar and settings button are.
+    local function Layout(list, search, settings)
+        local top = select(5, scroll:GetPoint(1))
+        assert(top == list, "The list starts at " .. top)
+        assert(top + select(5, scroll.SearchBox:GetPoint(1)) == search, "The search bar moved")
+        assert(top + select(5, scroll.SettingsDropdown:GetPoint(1)) == settings, "The settings button moved")
+    end
+    game:OpenMap()
+    Layout(-53, -22, -4)
+    Tracked("1,2,3,4,5,6,7,8,9", true)
+    game:ClickIcon(2)
+    game:ClickUntrackAll()
+    Tracked("", false)
+    Shows(game, "Quest B") Icons(game, ALL_ICONS)
+    game:Track(4)
+    Tracked("4", true)
+    game:EnterCombat()
+    game:ClickUntrackAll()
+    Tracked("4", false)
+    game:LeaveCombat()
+    Tracked("4", true)
+    game.collapsed = true
+    game:CloseMap()
+    game:OpenMap()
+    Layout(-53, -22, -4) -- moved once, not on every opening
+    game:ClickUntrackAll()
+    Tracked("", false)
+    game:Type("/mqv off")
+    assert(not game:UntrackButton(), "Off: no button")
+    Layout(-29, -22, -4)
+    game:Type("/mqv on")
+    Layout(-53, -22, -4)
+    Tracked("", false)
+    -- The game keeps some new players from untracking quests.
+    game.newPlayer = true
+    game:Track(1)
+    game:ClickUntrackAll()
+    Tracked("1", false)
+    game:AssertHealthy()
+    -- Turned off before a /reload: the quest log is left alone.
+    game = NewClient({ saved = { enabled = false } })
+    scroll = game.env.QuestScrollFrame
+    game:OpenMap()
+    assert(not game:UntrackButton())
+    Layout(-29, -22, -4)
+    game:AssertHealthy()
+end)
+
 -- A restless player: random actions, with what must always hold checked after
 -- each. A failure names the seed and the last steps, to replay it.
 local function Restless(seed)
@@ -479,6 +534,12 @@ local function Restless(seed)
         function() Do("Progress", Random(10)) end,
         function() Do("ViewMap", Random(3) == 1 and CITY or ZONE) end,
         function() if game:DetailsQuest() then Do("ClickBack") end end,
+        function()
+            if not game:UntrackButton() then return end
+            Do("Track", Random(10))
+            Do("ClickUntrackAll")
+            assert((game:TrackedQuests() == "") == not game.combat, "Untracks all, but not in combat")
+        end,
         function() if game:CardText() then Do(game.mouseOver and "LeaveCard" or "HoverCard") end end,
     }
     local function Step()

@@ -438,6 +438,61 @@ local function OnLogRowEnter(row)
     if questID and addon.AddRewardsToTooltip(GameTooltip, questID) then GameTooltip:Show() end
 end
 
+-- The Untrack All button, in a row of its own between the quest log's search
+-- bar and its list. The list starts lower to make room; the search bar and the
+-- settings button hang from the list's top, so they are put back up by as much.
+local UNTRACK_ROW = 24
+local untrackButton
+local untrackRowShown = false
+
+local function UpdateUntrackButton()
+    if untrackButton then untrackButton:SetEnabled(addon.CanUntrackAll(_G, InCombatLockdown())) end
+end
+
+-- Moves a frame's anchor to relativeTo up (or down), leaving one another addon has put elsewhere.
+local function ShiftAnchor(frame, relativeTo, up)
+    if type(frame) ~= "table" then return end
+    for i = 1, frame:GetNumPoints() do
+        local point, relative, relativePoint, x, y = frame:GetPoint(i)
+        if relative == relativeTo and relativePoint:find("^TOP") then
+            frame:SetPoint(point, relative, relativePoint, x, y + up)
+            return
+        end
+    end
+end
+
+local function CreateUntrackButton(scroll)
+    untrackButton = CreateFrame("Button", nil, scroll, "UIPanelButtonTemplate")
+    untrackButton:SetSize(110, 20)
+    untrackButton:SetPoint("TOPLEFT", scroll.SearchBox, "BOTTOMLEFT", -5, -4)
+    untrackButton:SetText("Untrack All")
+    untrackButton:SetScript("OnClick", function()
+        if addon.CanUntrackAll(_G, InCombatLockdown()) then addon.UntrackAll(_G) end
+        UpdateUntrackButton()
+    end)
+    untrackButton:RegisterEvent("PLAYER_REGEN_DISABLED")
+    untrackButton:RegisterEvent("PLAYER_REGEN_ENABLED")
+    untrackButton:SetScript("OnEvent", function(self, event)
+        -- (the lockdown itself only starts after PLAYER_REGEN_DISABLED)
+        self:SetEnabled(addon.CanUntrackAll(_G, event == "PLAYER_REGEN_DISABLED"))
+    end)
+end
+
+local function ShowUntrackRow()
+    local scroll, show = _G.QuestScrollFrame, Enabled()
+    if type(scroll) ~= "table" or type(scroll.SearchBox) ~= "table" then return end
+    if show ~= untrackRowShown then
+        untrackRowShown = show
+        if not untrackButton then CreateUntrackButton(scroll) end
+        local up = show and UNTRACK_ROW or -UNTRACK_ROW
+        ShiftAnchor(scroll, scroll:GetParent(), -up)
+        ShiftAnchor(scroll.SearchBox, scroll, up)
+        ShiftAnchor(scroll.SettingsDropdown, scroll, up)
+        if show then untrackButton:Show() else untrackButton:Hide() end
+    end
+    UpdateUntrackButton()
+end
+
 local logRowHooked, logUpdateHooked = false, false
 local function HookLogRows()
     if not logUpdateHooked and type(_G.QuestLogQuests_Update) == "function" then
@@ -445,6 +500,7 @@ local function HookLogRows()
         hooksecurefunc("QuestLogQuests_Update", function()
             HookLogButtons() -- the list makes more buttons as it grows
             MarkLogRow()
+            UpdateUntrackButton() -- (it also redraws when a quest is tracked or untracked)
         end)
         HookLogButtons()
     end
@@ -492,6 +548,8 @@ loader:SetScript("OnEvent", function(self, _, name)
     -- The quest log's code may load with the map; try again when it first opens.
     HookLogRows()
     WorldMapFrame:HookScript("OnShow", HookLogRows)
+    ShowUntrackRow()
+    WorldMapFrame:HookScript("OnShow", ShowUntrackRow)
     HookQuestIcons()
     WorldMapFrame:HookScript("OnShow", HookQuestIcons)
     -- Closing the map clears the card, so reopening it starts with no quest picked.
@@ -522,5 +580,6 @@ SlashCmdList.MAPQUESTVIEWER = function(msg)
     end
     MapQuestViewerDB.enabled = value
     if not value and card then card:Hide() end
+    ShowUntrackRow()
     Print(value and "on: click a quest icon on the map to see its objectives and rewards." or "off.")
 end

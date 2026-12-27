@@ -112,11 +112,19 @@ function FakeClient:BuildWidgets()
     function Methods:GetStringHeight() return 12 end
     function Methods:SetHeight(height) self.height = height end
     function Methods:GetHeight() return self.height end
-    function Methods:SetPoint(...) self.point = { ... } end
-    function Methods:ClearAllPoints() self.point = nil end
-    function Methods:GetPoint() return unpack(self.point) end
+    function Methods:SetPoint(...)
+        local point = { ... }
+        for i, old in ipairs(self.points) do
+            if old[1] == point[1] then self.points[i] = point return end
+        end
+        table.insert(self.points, point)
+    end
+    function Methods:ClearAllPoints() self.points = {} end
+    function Methods:GetNumPoints() return #self.points end
+    function Methods:GetPoint(i) return unpack(self.points[i or 1]) end
+    function Methods:SetEnabled(enabled) self.disabled = not enabled end
     function Methods:StopMovingOrSizing()
-        self.point = { "TOPLEFT", client.env.UIParent, "TOPLEFT", client.cursor[1], client.cursor[2] }
+        self.points = { { "TOPLEFT", client.env.UIParent, "TOPLEFT", client.cursor[1], client.cursor[2] } }
     end
     function Methods:GetFrameLevel() return 1 end
     function Methods:CreateFontString() return client:CreateFrame("FontString", nil, self) end
@@ -174,7 +182,7 @@ end
 
 function FakeClient:CreateFrame(kind, name, parent, template)
     local frame = setmetatable({
-        kind = kind, shown = true, scripts = {}, events = {}, children = {}, template = template,
+        kind = kind, shown = true, scripts = {}, events = {}, children = {}, points = {}, template = template,
         byAddon = self.insecure,
     }, self.frameMeta)
     if parent then frame:SetParent(parent) end
@@ -237,6 +245,22 @@ function FakeClient:BuildQuestApi()
             return q and { { text = q.have .. "/" .. q.need .. " " .. q.objective, finished = q.have >= q.need } }
         end,
     }
+    -- Tracked quests (the watch list). Unlike the one below, the event for a
+    -- change comes inside the call, so the map redraws in the caller's code.
+    local function Watched()
+        local ids = {}
+        for _, quest in ipairs(client.quests) do if not quest.untracked then table.insert(ids, quest.id) end end
+        return ids
+    end
+    env.C_QuestLog.GetNumQuestWatches = function() return #Watched() end
+    env.C_QuestLog.GetQuestIDForQuestWatchIndex = function(i) return Watched()[i] end
+    env.C_QuestLog.RemoveQuestWatch = function(id)
+        if client.insecure and client.combat then table.insert(client.blocked, "RemoveQuestWatch") end
+        client:Quest(id).untracked = true
+        client:SendEvent("QUEST_WATCH_LIST_CHANGED", id, false)
+        return true
+    end
+    env.QuestUtil = { CanRemoveQuestWatch = function() return not client.newPlayer end }
     -- The change is announced by an event that comes later, not inside the call.
     env.C_SuperTrack = { SetSuperTrackedQuestID = function(id)
         if client.superTracked == id then return end
@@ -314,6 +338,12 @@ function FakeClient:BuildWorldMap()
     local scroll = self:CreateFrame("ScrollFrame", nil, log)
     env.QuestScrollFrame = scroll
     scroll.offset, scroll.height = 0, VIEW
+    scroll:SetPoint("TOPLEFT", log, "TOPLEFT", 0, -29)
+    scroll:SetPoint("BOTTOMRIGHT", log, "BOTTOMRIGHT", 0, 0)
+    scroll.SearchBox = self:CreateFrame("EditBox", nil, scroll)
+    scroll.SearchBox:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", 6, 7)
+    scroll.SettingsDropdown = self:CreateFrame("Button", nil, scroll)
+    scroll.SettingsDropdown:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 19, 25)
     scroll.Contents = self:CreateFrame("Frame", nil, scroll)
     function scroll.Contents:GetTop() return LIST_TOP + scroll.offset end
     function scroll:GetVerticalScroll() return self.offset end
@@ -425,6 +455,7 @@ function FakeClient:BuildWorldMap()
     map:SetScript("OnHide", function() onFocus = nil end)
     local watcher = self:CreateFrame("Frame")
     watcher:RegisterEvent("QUEST_LOG_UPDATE")
+    watcher:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
     watcher:RegisterEvent("SUPER_TRACKING_CHANGED")
     watcher:SetScript("OnEvent", function(_, event)
         if event == "SUPER_TRACKING_CHANGED" then
@@ -671,6 +702,33 @@ end
 function FakeClient:HoverLogRow(questID)
     self.env.QuestMapLogTitleButton_OnEnter(self:LogRow(questID))
     return table.concat(self.env.GameTooltip.lines, "\n")
+end
+
+-- The quests checked in the quest log, as "1,2".
+function FakeClient:TrackedQuests()
+    local ids = {}
+    for _, quest in ipairs(self.quests) do if not quest.untracked then table.insert(ids, quest.id) end end
+    return table.concat(ids, ",")
+end
+
+function FakeClient:Track(questID)
+    self:Quest(questID).untracked = nil
+    self:SendEvent("QUEST_WATCH_LIST_CHANGED", questID, true)
+    self:NextFrames()
+end
+
+-- The Untrack All button, or nil when it isn't showing.
+function FakeClient:UntrackButton()
+    for _, child in ipairs(self.env.QuestScrollFrame.children) do
+        if child.text == "Untrack All" and child:IsVisible() then return child end
+    end
+end
+
+-- A greyed out button takes no clicks.
+function FakeClient:ClickUntrackAll()
+    local button = assert(self:UntrackButton(), "No Untrack All button")
+    if not button.disabled then self:Fire(button, "OnClick", "LeftButton") end
+    self:NextFrames()
 end
 
 -- The details page's Back button.

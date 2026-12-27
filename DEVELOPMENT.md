@@ -26,6 +26,20 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-26: Untrack All button
+
+- User asked for a button under the quest log's search bar that unchecks all
+  tracked quests. It has no confirmation and no setting; `/mqv off` removes it.
+- The gap there is only 7 high, so the quest list starts 24 lower. Offsets come
+  from Blizzard's source (`forever` branch, 1.60.1.71619), not from the game.
+- Grey in combat: `QUEST_WATCH_LIST_CHANGED` is a synchronous event, so the map
+  redraws its icons inside the addon's call, which could be blocked then.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending: the button's look and spacing (also with OpenMap
+  and full screen), untracking with Questie's tracker on, blocked actions in a
+  later fight, and reaching the button with a controller.
+- No version change (TOC stays 0.4.0); based on `653c491`.
+
 ## 2026-12-10: Carried forward (0.1.0 to 0.2.0)
 
 - In-game: the card, ready state, item rewards, and the close-map fix are

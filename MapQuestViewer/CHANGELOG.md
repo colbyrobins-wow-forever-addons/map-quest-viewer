@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New **Untrack All** button under the quest log's search bar: unchecks every
+  tracked quest at once. Not in combat.
+
 ## 0.4.0 - 2026-12-20
 
 - Moving the mouse over the quest card lights up the card and makes that
