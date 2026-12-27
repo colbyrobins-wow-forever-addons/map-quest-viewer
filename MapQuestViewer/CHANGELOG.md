@@ -6,6 +6,8 @@
   tracked quest at once. Not in combat.
 - New **Track Zone Quests** button beside it: tracks every quest for the
   zone you are in, keeping those already tracked. Not in combat.
+- New **Collapse All** button next to those: collapses every zone in the quest
+  log, or expands them all when they are collapsed.
 
 ## 0.4.0 - 2026-12-20
 

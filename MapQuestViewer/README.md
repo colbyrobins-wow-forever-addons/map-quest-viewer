@@ -20,6 +20,8 @@ quests. By default the quest log on the right stays as it is; see Settings.
 - **Track Zone Quests**, beside it, tracks every quest listed under the zone you
   are in, and any other with an icon on that zone's map, up to the game's limit
   of 25. Quests you already track stay tracked. It is grey when there are none to add and in combat.
+- **Collapse All**, next to those, collapses every zone in the quest log. With
+  all of them collapsed it becomes **Expand All**. It works in combat.
 
 ## Settings
 

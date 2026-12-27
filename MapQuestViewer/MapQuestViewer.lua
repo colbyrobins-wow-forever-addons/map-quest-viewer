@@ -438,12 +438,12 @@ local function OnLogRowEnter(row)
     if questID and addon.AddRewardsToTooltip(GameTooltip, questID) then GameTooltip:Show() end
 end
 
--- The Untrack All and Track Zone Quests buttons, in a row of their own between
--- the quest log's search bar and its list. The list starts lower to make room;
+-- The Untrack All, Track Zone Quests and Collapse All buttons, in a row of their
+-- own between the quest log's search bar and its list. The list starts lower to make room;
 -- the search bar and the settings button hang from the list's top, so they are
 -- put back up by as much.
 local TRACK_ROW = 24
-local trackRow -- the frame holding both buttons
+local trackRow -- the frame holding the buttons
 local trackRowShown = false
 
 local function UpdateTrackButtons(enteringCombat)
@@ -451,6 +451,9 @@ local function UpdateTrackButtons(enteringCombat)
     local inCombat = enteringCombat or InCombatLockdown()
     trackRow.untrack:SetEnabled(addon.CanUntrackAll(_G, inCombat))
     trackRow.zone:SetEnabled(addon.CanTrackZone(_G, inCombat))
+    local open, collapsed = addon.LogHeaders(_G)
+    trackRow.zones:SetText(#open == 0 and #collapsed > 0 and "Expand All" or "Collapse All")
+    trackRow.zones:SetEnabled(#open + #collapsed > 0)
 end
 
 -- Moves a frame's anchor to relativeTo up (or down), leaving one another addon has put elsewhere.
@@ -470,7 +473,7 @@ local function TrackButton(text, width, onClick)
     button:SetSize(width, 20)
     button:SetText(text)
     button:SetScript("OnClick", function()
-        if not InCombatLockdown() then onClick() end
+        onClick()
         UpdateTrackButtons()
     end)
     return button
@@ -478,19 +481,24 @@ end
 
 local function CreateTrackRow(scroll)
     trackRow = CreateFrame("Frame", nil, scroll)
-    trackRow:SetSize(246, 20)
+    trackRow:SetSize(302, 20)
     trackRow:SetPoint("TOPLEFT", scroll.SearchBox, "BOTTOMLEFT", -5, -4)
-    trackRow.untrack = TrackButton("Untrack All", 106, function()
-        if addon.CanUntrackAll(_G, false) then addon.UntrackAll(_G) end
+    trackRow.untrack = TrackButton("Untrack All", 84, function()
+        if addon.CanUntrackAll(_G, InCombatLockdown()) then addon.UntrackAll(_G) end
     end)
     trackRow.untrack:SetPoint("LEFT", trackRow, "LEFT", 0, 0)
-    trackRow.zone = TrackButton("Track Zone Quests", 136, function()
+    trackRow.zone = TrackButton("Track Zone Quests", 128, function()
+        if InCombatLockdown() then return end
         local left = addon.TrackZone(_G)
         if left > 0 then
             Print("the game can't track any more quests: " .. left .. " in this zone left untracked.")
         end
     end)
-    trackRow.zone:SetPoint("LEFT", trackRow.untrack, "RIGHT", 4, 0)
+    trackRow.zone:SetPoint("LEFT", trackRow.untrack, "RIGHT", 2, 0)
+    -- Fine in combat: the event for it (QUEST_LOG_UPDATE) comes later, so the
+    -- game redraws the list and the map in its own code.
+    trackRow.zones = TrackButton("Collapse All", 86, function() addon.ToggleLogHeaders(_G) end)
+    trackRow.zones:SetPoint("LEFT", trackRow.zone, "RIGHT", 2, 0)
     trackRow:RegisterEvent("PLAYER_REGEN_DISABLED")
     trackRow:RegisterEvent("PLAYER_REGEN_ENABLED")
     trackRow:RegisterEvent("ZONE_CHANGED_NEW_AREA")

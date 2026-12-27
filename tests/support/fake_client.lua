@@ -22,7 +22,7 @@ function FakeClient.New(options)
     local client = setmetatable({
         quests = {}, map = options.map, eventsFirst = options.eventsFirst,
         childrenHideFirst = options.childrenHideFirst, gamepad = options.gamepad or false,
-        combat = false, insecure = false, collapsed = false, modifiers = {}, cursor = { 500, 500 }, foci = {},
+        combat = false, insecure = false, collapsed = {}, modifiers = {}, cursor = { 500, 500 }, foci = {},
         frames = {}, timers = {}, events = {}, chat = {}, swallowed = {}, blocked = {},
     }, FakeClient)
     for i, quest in ipairs(options.quests) do
@@ -234,10 +234,12 @@ function FakeClient:BuildQuestApi()
     -- The log's entries: each zone's header, then its quests. A quest is under
     -- quest.header, or else the zone it is on the map of.
     client.zoneNames = { [1429] = "Elwynn Forest", [1453] = "Stormwind City" }
+    local function ZoneOf(quest) return quest.header or client.zoneNames[quest.map] or "Elsewhere" end
+    client.ZoneOf = ZoneOf
     local function Entries()
         local zones, byZone = {}, {}
         for _, quest in ipairs(client.quests) do
-            local zone = quest.header or client.zoneNames[quest.map] or "Elsewhere"
+            local zone = ZoneOf(quest)
             if not byZone[zone] then
                 byZone[zone] = {}
                 table.insert(zones, zone)
@@ -251,6 +253,15 @@ function FakeClient:BuildQuestApi()
         end
         return entries
     end
+    -- The change is announced by an event that comes later.
+    local function SetCollapsed(i, collapsed)
+        local entry = Entries()[i]
+        assert(entry and entry.isHeader, "Not a header: " .. tostring(i))
+        client.collapsed[entry.title] = collapsed
+        client:QueueEvent("QUEST_LOG_UPDATE")
+    end
+    env.CollapseQuestHeader = function(i) SetCollapsed(i, true) end
+    env.ExpandQuestHeader = function(i) SetCollapsed(i, nil) end
     env.C_QuestLog = {
         GetNumQuestLogEntries = function() return #Entries(), #client.quests end,
         GetLogIndexForQuestID = function(id)
@@ -260,7 +271,7 @@ function FakeClient:BuildQuestApi()
             local entry = Entries()[i]
             if not entry then return nil end
             local q = entry.quest
-            if not q then return { title = entry.title, isHeader = true, questID = 0 } end
+            if not q then return { title = entry.title, isHeader = true, isCollapsed = client.collapsed[entry.title] == true, questID = 0 } end
             return { title = q.title, level = q.level, questID = q.id, isHeader = false }
         end,
         GetTitleForQuestID = function(id) local q = client:Quest(id) return q and q.title end,
@@ -449,13 +460,16 @@ function FakeClient:BuildWorldMap()
     env.QuestLogQuests_Update = function()
         for _, row in ipairs(rows) do row:Hide() end
         for _, icon in ipairs(icons) do icon:Hide() end
-        if client.collapsed then return end
         flip = not flip
-        for i, quest in ipairs(client.quests) do
-            local row = Row(flip and i or #client.quests + 1 - i)
+        local listed = {}
+        for _, quest in ipairs(client.quests) do
+            if not client.collapsed[client.ZoneOf(quest)] then table.insert(listed, quest) end
+        end
+        for i, quest in ipairs(listed) do
+            local row = Row(flip and i or #listed + 1 - i)
             row.questID, row.line = quest.id, i
             row:Show()
-            local icon = LogIcon(flip and i or #client.quests + 1 - i)
+            local icon = LogIcon(flip and i or #listed + 1 - i)
             icon.logQuest = quest.id
             icon:Show()
         end
@@ -767,6 +781,16 @@ function FakeClient:Track(questID)
     self:Quest(questID).untracked = nil
     self:SendEvent("QUEST_WATCH_LIST_CHANGED", questID, true)
     self:NextFrames()
+end
+
+-- The quests listed in the quest log, as "1,2": none from collapsed zones.
+function FakeClient:ListedQuests()
+    local ids = {}
+    for row in self.env.QuestScrollFrame.titleFramePool:EnumerateActive() do
+        if row:IsVisible() then table.insert(ids, row.questID) end
+    end
+    table.sort(ids)
+    return table.concat(ids, ",")
 end
 
 -- A button above the quest list by its text, or nil when it isn't showing.

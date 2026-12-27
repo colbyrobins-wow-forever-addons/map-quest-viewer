@@ -199,6 +199,37 @@ function addon.TrackZone(env)
     return left
 end
 
+-- The quest log's zone headers, as log indexes: those open and those
+-- collapsed. Headers with no quest to show aren't in the list, so not here.
+function addon.LogHeaders(env)
+    local log = type(env.C_QuestLog) == "table" and env.C_QuestLog or {}
+    local open, collapsed = {}, {}
+    local header, headerCollapsed -- the last header, until a quest under it is found
+    for i = 1, Count(env, Call(log.GetNumQuestLogEntries)) do
+        local info = Call(log.GetInfo, i)
+        if type(info) == "table" then
+            if Clean(env, info.isHeader) == true then
+                header, headerCollapsed = i, Clean(env, info.isCollapsed) == true
+            elseif header and Clean(env, info.isHidden) ~= true and Clean(env, info.isTask) ~= true then
+                local list = headerCollapsed and collapsed or open
+                list[#list + 1] = header
+                header = nil
+            end
+        end
+    end
+    return open, collapsed
+end
+
+-- Collapses every zone in the quest log or, with none open, expands them all.
+function addon.ToggleLogHeaders(env)
+    local open, collapsed = addon.LogHeaders(env)
+    if #open > 0 then
+        for _, index in ipairs(open) do Call(env.CollapseQuestHeader, index) end
+    else
+        for _, index in ipairs(collapsed) do Call(env.ExpandQuestHeader, index) end
+    end
+end
+
 -- Whether a map click should open the quest's details page in the quest log
 -- beside the map. state: questID, inLog, logShown (the quest log panel is
 -- showing), detailsQuestID (whose details already show), inCombat, gamepadUI,

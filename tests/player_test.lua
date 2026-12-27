@@ -8,6 +8,7 @@ local FakeClient = assert(loadfile("tests/support/fake_client.lua"))()
 local HIGHLIGHT = "Highlight the quest in the quest log"
 local OPEN = "Open the quest in the quest log"
 local UNTRACK, TRACK_ZONE = "Untrack All", "Track Zone Quests"
+local COLLAPSE, EXPAND = "Collapse All", "Expand All"
 local ZONE, CITY, CAVE = 1429, 1453, 1500
 
 -- Ten quests in the log: 1 to 8 in the zone, 9 in the city, and 10 done here
@@ -135,7 +136,7 @@ end)
 Story("a quest under a collapsed header", function()
     local game = NewClient()
     game:ToggleSetting(HIGHLIGHT)
-    game.collapsed = true
+    game.collapsed["Elwynn Forest"] = true
     game:OpenMap()
     game:ClickIcon(5)
     Shows(game, "Quest E") Highlighted(game, nil)
@@ -472,7 +473,7 @@ Story("untracking every quest", function()
     Tracked("4", false)
     game:LeaveCombat()
     Tracked("4", true)
-    game.collapsed = true
+    game.collapsed["Elwynn Forest"] = true
     game:CloseMap()
     game:OpenMap()
     Layout(-53, -22, -4) -- moved once, not on every opening
@@ -555,6 +556,48 @@ Story("tracking the quests of the zone the player is in", function()
     game:AssertHealthy()
 end)
 
+Story("collapsing and expanding the quest log", function()
+    local ALL = "1,2,3,4,5,6,7,8,9,10"
+    local game = NewClient()
+    local function Listed(want, label)
+        assert(game:ListedQuests() == want, "Listed: expected " .. want .. ", got " .. game:ListedQuests())
+        assert(game:LogButton(label) and not game:LogButton(label == COLLAPSE and EXPAND or COLLAPSE),
+            "The button should say " .. label)
+    end
+    game:ToggleSetting(HIGHLIGHT)
+    game:OpenMap()
+    Listed(ALL, COLLAPSE)
+    game:ClickIcon(2)
+    Highlighted(game, 2)
+    game:ClickLogButton(COLLAPSE)
+    Listed("", EXPAND)
+    Shows(game, "Quest B") Highlighted(game, nil) Icons(game, ALL_ICONS)
+    game:ClickLogButton(EXPAND)
+    Listed(ALL, COLLAPSE)
+    Highlighted(game, 2)
+    -- With one zone collapsed by hand, the others collapse too.
+    game.collapsed["Stormwind City"] = true
+    game:Progress(1)
+    Listed(ALL_ICONS, COLLAPSE)
+    game:ClickLogButton(COLLAPSE)
+    Listed("", EXPAND)
+    -- In combat too. Tracking still sees quests in collapsed zones.
+    game:EnterCombat()
+    game:ClickLogButton(EXPAND)
+    Listed(ALL, COLLAPSE)
+    game:ClickLogButton(COLLAPSE)
+    Listed("", EXPAND)
+    game:LeaveCombat()
+    game:ClickLogButton(UNTRACK)
+    game:ClickLogButton(TRACK_ZONE)
+    assert(game:TrackedQuests() == ALL_ICONS, game:TrackedQuests())
+    Listed("", EXPAND)
+    -- An empty quest log.
+    for id = 1, 10 do game:Abandon(id) end
+    assert(game:LogButton(COLLAPSE).disabled, "Nothing to collapse")
+    game:AssertHealthy()
+end)
+
 -- A restless player: random actions, with what must always hold checked after
 -- each. A failure names the seed and the last steps, to replay it.
 local function Restless(seed)
@@ -596,6 +639,10 @@ local function Restless(seed)
             Do("Track", Random(10))
             Do("ClickLogButton", UNTRACK)
             assert((game:TrackedQuests() == "") == not game.combat, "Untracks all, but not in combat")
+            Do("ClickLogButton", COLLAPSE)
+            assert(game:ListedQuests() == "", "Collapses every zone")
+            Do("ClickLogButton", EXPAND)
+            assert(game:ListedQuests() == "1,2,3,4,5,6,7,8,9,10", "Expands every zone")
             Do("TravelTo", Random(2) == 1 and CITY or ZONE)
             Do("ClickLogButton", TRACK_ZONE)
             if not game.combat then

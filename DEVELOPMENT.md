@@ -26,6 +26,18 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-26: Collapse All button
+
+- User asked for a button to collapse or expand every zone in the quest log. One
+  button: it collapses while any zone is open, and otherwise expands them all.
+- It works in combat: `QUEST_LOG_UPDATE`, unlike the tracking event, is not
+  synchronous, so the game redraws in its own code.
+- The other two buttons are narrower to fit three in the row (302 of 304 wide).
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending: the three labels fitting their buttons, collapsing
+  and expanding in and out of combat, and while searching the quest log.
+- No version change (TOC stays 0.4.0); based on `1e4309f`.
+
 ## 2026-12-26: Track Zone Quests missed a quest
 
 - Reported in game: the first quest under the current zone in the quest log was
