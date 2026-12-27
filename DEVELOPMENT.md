@@ -26,6 +26,18 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-26: Track Zone Quests button
+
+- User asked for a button to track the quests in the current location. Taken as
+  the zone the player is in (`C_Map.GetBestMapForUnit`), not the map viewed;
+  in a cave with its own map, the zone around it too. It only adds quests.
+- The quests come from `C_QuestLog.GetQuestsOnMap`, so one the game gives no
+  map icon there is not picked up. Grey in combat, as Untrack All is.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending: both buttons fitting the row, which quests it
+  picks in a zone, a city and a cave, and Questie's tracker following it.
+- No version change (TOC stays 0.4.0); based on `46b5ea4`.
+
 ## 2026-12-26: Untrack All button
 
 - User asked for a button under the quest log's search bar that unchecks all

@@ -17,6 +17,9 @@ quests. By default the quest log on the right stays as it is; see Settings.
 - **Untrack All**, under the quest log's search bar, unchecks every tracked
   quest at once, including those under collapsed zones. It is grey when nothing
   is tracked and in combat.
+- **Track Zone Quests**, beside it, also tracks every quest with an icon on the
+  map of the zone you are in, up to the game's limit of 25. Quests you already
+  track stay tracked. It is grey when there are none to add and in combat.
 
 ## Settings
 

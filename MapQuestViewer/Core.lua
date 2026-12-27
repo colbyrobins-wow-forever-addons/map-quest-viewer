@@ -127,6 +127,57 @@ function addon.UntrackAll(env)
     for _, questID in ipairs(addon.TrackedQuests(env)) do Call(env.C_QuestLog.RemoveQuestWatch, questID) end
 end
 
+-- The maps of where the player is: the zone, or a cave or building with a map
+-- of its own and the zone around it.
+local MICRO_MAP = 5 -- Enum.UIMapType.Micro
+local function PlayerMaps(env)
+    local api = type(env.C_Map) == "table" and env.C_Map or {}
+    local maps = {}
+    local mapID = ValidQuestID(Clean(env, Call(api.GetBestMapForUnit, "player")))
+    while mapID and #maps < 5 do
+        maps[#maps + 1] = mapID
+        local info = Call(api.GetMapInfo, mapID)
+        local micro = type(info) == "table" and Clean(env, info.mapType) == MICRO_MAP
+        mapID = micro and ValidQuestID(Clean(env, info.parentMapID)) or nil
+    end
+    return maps
+end
+
+-- The quests in the log with something to do where the player is (an icon on
+-- that zone's map) that aren't tracked yet.
+function addon.UntrackedZoneQuests(env)
+    local log = type(env.C_QuestLog) == "table" and env.C_QuestLog or {}
+    local seen, quests = {}, {}
+    for _, questID in ipairs(addon.TrackedQuests(env)) do seen[questID] = true end
+    for _, mapID in ipairs(PlayerMaps(env)) do
+        local onMap = Call(log.GetQuestsOnMap, mapID)
+        for _, info in ipairs(type(onMap) == "table" and onMap or {}) do
+            local questID = ValidQuestID(Clean(env, info.questID))
+            if questID and not seen[questID] and addon.InQuestLog(env, questID) then
+                seen[questID] = true
+                quests[#quests + 1] = questID
+            end
+        end
+    end
+    return quests
+end
+
+-- Not in combat, as with untracking.
+function addon.CanTrackZone(env, inCombat)
+    return not inCombat and #addon.UntrackedZoneQuests(env) > 0
+end
+
+-- Tracks them, up to the most the game allows. Returns how many didn't fit.
+function addon.TrackZone(env)
+    local limits = type(env.Constants) == "table" and env.Constants.QuestWatchConsts
+    local room = (type(limits) == "table" and limits.MAX_QUEST_WATCHES or 25) - #addon.TrackedQuests(env)
+    local left = 0
+    for i, questID in ipairs(addon.UntrackedZoneQuests(env)) do
+        if i <= room then Call(env.C_QuestLog.AddQuestWatch, questID) else left = left + 1 end
+    end
+    return left
+end
+
 -- Whether a map click should open the quest's details page in the quest log
 -- beside the map. state: questID, inLog, logShown (the quest log panel is
 -- showing), detailsQuestID (whose details already show), inCombat, gamepadUI,

@@ -7,7 +7,8 @@ local FakeClient = assert(loadfile("tests/support/fake_client.lua"))()
 
 local HIGHLIGHT = "Highlight the quest in the quest log"
 local OPEN = "Open the quest in the quest log"
-local ZONE, CITY = 1429, 1453
+local UNTRACK, TRACK_ZONE = "Untrack All", "Track Zone Quests"
+local ZONE, CITY, CAVE = 1429, 1453, 1500
 
 -- Ten quests in the log: 1 to 8 in the zone, 9 in the city, and 10 done here
 -- but turned in over in the city, and not tracked. The quest list shows five
@@ -448,7 +449,7 @@ Story("untracking every quest", function()
     local scroll = game.env.QuestScrollFrame
     local function Tracked(want, enabled)
         assert(game:TrackedQuests() == want, "Tracked: expected " .. want .. ", got " .. game:TrackedQuests())
-        assert(not game:UntrackButton().disabled == enabled, "Untrack All should be " .. (enabled and "on" or "grey"))
+        assert(not game:LogButton(UNTRACK).disabled == enabled, "Untrack All should be " .. (enabled and "on" or "grey"))
     end
     -- How far below the top of the quest log the list, search bar and settings button are.
     local function Layout(list, search, settings)
@@ -461,13 +462,13 @@ Story("untracking every quest", function()
     Layout(-53, -22, -4)
     Tracked("1,2,3,4,5,6,7,8,9", true)
     game:ClickIcon(2)
-    game:ClickUntrackAll()
+    game:ClickLogButton(UNTRACK)
     Tracked("", false)
     Shows(game, "Quest B") Icons(game, ALL_ICONS)
     game:Track(4)
     Tracked("4", true)
     game:EnterCombat()
-    game:ClickUntrackAll()
+    game:ClickLogButton(UNTRACK)
     Tracked("4", false)
     game:LeaveCombat()
     Tracked("4", true)
@@ -475,10 +476,10 @@ Story("untracking every quest", function()
     game:CloseMap()
     game:OpenMap()
     Layout(-53, -22, -4) -- moved once, not on every opening
-    game:ClickUntrackAll()
+    game:ClickLogButton(UNTRACK)
     Tracked("", false)
     game:Type("/mqv off")
-    assert(not game:UntrackButton(), "Off: no button")
+    assert(not game:LogButton(UNTRACK), "Off: no button")
     Layout(-29, -22, -4)
     game:Type("/mqv on")
     Layout(-53, -22, -4)
@@ -486,15 +487,61 @@ Story("untracking every quest", function()
     -- The game keeps some new players from untracking quests.
     game.newPlayer = true
     game:Track(1)
-    game:ClickUntrackAll()
+    game:ClickLogButton(UNTRACK)
     Tracked("1", false)
     game:AssertHealthy()
     -- Turned off before a /reload: the quest log is left alone.
     game = NewClient({ saved = { enabled = false } })
     scroll = game.env.QuestScrollFrame
     game:OpenMap()
-    assert(not game:UntrackButton())
+    assert(not game:LogButton(UNTRACK))
     Layout(-29, -22, -4)
+    game:AssertHealthy()
+end)
+
+Story("tracking the quests of the zone the player is in", function()
+    local game = NewClient()
+    local function Tracked(want, enabled)
+        assert(game:TrackedQuests() == want, "Tracked: expected " .. want .. ", got " .. game:TrackedQuests())
+        assert(not game:LogButton(TRACK_ZONE).disabled == enabled,
+            "Track Zone Quests should be " .. (enabled and "on" or "grey"))
+    end
+    game:OpenMap()
+    game:ClickLogButton(UNTRACK)
+    Tracked("", true)
+    game:ViewMap(CITY) -- only looking at it: the player is still in the zone
+    game:ClickLogButton(TRACK_ZONE)
+    Tracked(ALL_ICONS, false)
+    game:TravelTo(CITY)
+    Tracked(ALL_ICONS, true)
+    game:EnterCombat()
+    Tracked(ALL_ICONS, false)
+    game:ClickLogButton(TRACK_ZONE)
+    game:TravelTo(CITY)
+    Tracked(ALL_ICONS, false)
+    game:LeaveCombat()
+    game:ClickLogButton(TRACK_ZONE) -- adds to those already tracked
+    Tracked("1,2,3,4,5,6,7,8,9,10", false)
+    -- In a cave: its own quests and those of the zone around it.
+    game:ClickLogButton(UNTRACK)
+    game.caves[CAVE] = ZONE
+    game:Quest(9).map = CAVE
+    game:TravelTo(CAVE)
+    game:ClickLogButton(TRACK_ZONE)
+    Tracked("1,2,3,4,5,6,7,8,9,10", false)
+    -- Somewhere without a map.
+    game:ClickLogButton(UNTRACK)
+    game:TravelTo(nil)
+    Tracked("", false)
+    game:AssertHealthy()
+    -- More quests than the game can track.
+    game:TravelTo(ZONE)
+    game.env.Constants.QuestWatchConsts.MAX_QUEST_WATCHES = 6
+    game:Track(9)
+    game:ClickLogButton(TRACK_ZONE)
+    local _, count = game:TrackedQuests():gsub("%d+", "")
+    assert(count == 6, "Tracks as many as fit")
+    assert(game.chat[#game.chat]:find("4 in this zone left untracked", 1, true), game.chat[#game.chat])
     game:AssertHealthy()
 end)
 
@@ -535,10 +582,15 @@ local function Restless(seed)
         function() Do("ViewMap", Random(3) == 1 and CITY or ZONE) end,
         function() if game:DetailsQuest() then Do("ClickBack") end end,
         function()
-            if not game:UntrackButton() then return end
+            if not game:LogButton(UNTRACK) then return end
             Do("Track", Random(10))
-            Do("ClickUntrackAll")
+            Do("ClickLogButton", UNTRACK)
             assert((game:TrackedQuests() == "") == not game.combat, "Untracks all, but not in combat")
+            Do("TravelTo", Random(2) == 1 and CITY or ZONE)
+            Do("ClickLogButton", TRACK_ZONE)
+            if not game.combat then
+                assert(game:TrackedQuests() == (game.at == CITY and "9" or ALL_ICONS), "Tracks the zone's quests")
+            end
         end,
         function() if game:CardText() then Do(game.mouseOver and "LeaveCard" or "HoverCard") end end,
     }

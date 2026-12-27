@@ -260,6 +260,31 @@ function FakeClient:BuildQuestApi()
         client:SendEvent("QUEST_WATCH_LIST_CHANGED", id, false)
         return true
     end
+    env.C_QuestLog.AddQuestWatch = function(id)
+        if client.insecure and client.combat then table.insert(client.blocked, "AddQuestWatch") end
+        assert(#Watched() < env.Constants.QuestWatchConsts.MAX_QUEST_WATCHES, "Tracked too many quests")
+        client:Quest(id).untracked = nil
+        client:SendEvent("QUEST_WATCH_LIST_CHANGED", id, true)
+        return true
+    end
+    env.Constants = { QuestWatchConsts = { MAX_QUEST_WATCHES = 25 } }
+    env.C_QuestLog.GetQuestsOnMap = function(map)
+        local list = {}
+        for _, quest in ipairs(client.quests) do
+            if quest.map == map then table.insert(list, { questID = quest.id, mapID = map }) end
+        end
+        table.insert(list, { questID = 999, mapID = map }) -- one that isn't in the log
+        return list
+    end
+    -- Where the player is: client.at, or the map first shown. Caves are maps
+    -- of their own, listed in client.caves with the zone around them.
+    client.at, client.caves = client.map, {}
+    env.C_Map = {
+        GetBestMapForUnit = function() return client.at end,
+        GetMapInfo = function(id)
+            return { mapID = id, mapType = client.caves[id] and 5 or 3, parentMapID = client.caves[id] or 947 }
+        end,
+    }
     env.QuestUtil = { CanRemoveQuestWatch = function() return not client.newPlayer end }
     -- The change is announced by an event that comes later, not inside the call.
     env.C_SuperTrack = { SetSuperTrackedQuestID = function(id)
@@ -717,17 +742,25 @@ function FakeClient:Track(questID)
     self:NextFrames()
 end
 
--- The Untrack All button, or nil when it isn't showing.
-function FakeClient:UntrackButton()
-    for _, child in ipairs(self.env.QuestScrollFrame.children) do
-        if child.text == "Untrack All" and child:IsVisible() then return child end
+-- A button above the quest list by its text, or nil when it isn't showing.
+function FakeClient:LogButton(text)
+    for _, row in ipairs(self.env.QuestScrollFrame.children) do
+        for _, child in ipairs(row.children) do
+            if child.kind == "Button" and child.text == text and child:IsVisible() then return child end
+        end
     end
 end
 
 -- A greyed out button takes no clicks.
-function FakeClient:ClickUntrackAll()
-    local button = assert(self:UntrackButton(), "No Untrack All button")
+function FakeClient:ClickLogButton(text)
+    local button = assert(self:LogButton(text), "No button " .. text)
     if not button.disabled then self:Fire(button, "OnClick", "LeftButton") end
+    self:NextFrames()
+end
+
+function FakeClient:TravelTo(map)
+    self.at = map
+    self:SendEvent("ZONE_CHANGED_NEW_AREA")
     self:NextFrames()
 end
 
