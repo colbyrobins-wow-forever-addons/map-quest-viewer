@@ -26,96 +26,6 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
-## 2026-12-27: 0.5.0 release preparation
-
-- User said "all tests pass" and asked to deploy. Recorded as acceptance of the
-  build and release and publication authorization. What was and was not
-  separately reported is in the entries below.
-- Minor release 0.5.0 (new features): TOC version and notes,
-  `MapQuestViewer/CHANGELOG.md`, both READMEs, `release/changelog-0.5.0.md`,
-  `release/curseforge-description.md`, and `release/UPLOAD-GUIDE.md` updated.
-- Runtime Lua files are those of `4eeefbf`.
-- Local: `scripts/check.ps1` passed on the prepared files.
-
-## 2026-12-27: Snap the quest card beside the map
-
-- User asked to snap the card to the side of the map, staying to the right of
-  the quest log when it opens. Dropping it within 40 of the map window's right
-  edge, or a new **Card position** choice, hangs it from that edge; the quest log
-  is inside the window, in Blizzard's map and OpenMap's.
-- Without room for the card there it goes over the map, left of the quest log.
-- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
-- In game: the user reports all tests pass, on `4eeefbf`. They were asked to check
-  snapping by dragging, opening and closing the quest log, moving and resizing
-  the map with OpenMap, and full screen. Not in that list: choosing it in the
-  settings, and a scaled map window.
-- No version change (TOC stays 0.4.0); based on `1868679`.
-
-## 2026-12-26: Review fixes for Track Zone Quests
-
-- It now leaves out hidden quests, tasks and bounties, which could have left
-  the button clickable with nothing it could track, and it updates on entering
-  or leaving a cave or building with the map open.
-- Open risk from the review, for this button and Untrack All: the tracking event
-  is synchronous, so Blizzard's objective tracker updates in the addon's call.
-  OpenMap's source reports tainted "secret" aura errors and a tracker that stops
-  updating from that, in or out of combat. The fake client can't show it.
-- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
-- In game, 2026-12-27: asked to click both buttons with script errors on, then
-  fight and make quest progress, the user reports no errors. Not separately
-  reported: Blizzard's tracker still updating, and the button on entering a cave
-  with the map open.
-- No version change (TOC stays 0.4.0); based on `aa6919a`.
-
-## 2026-12-26: Collapse All button
-
-- User asked for a button to collapse or expand every zone in the quest log. One
-  button: it collapses while any zone is open, and otherwise expands them all.
-- It works in combat: `QUEST_LOG_UPDATE`, unlike the tracking event, is not
-  synchronous, so the game redraws in its own code.
-- The other two buttons are narrower to fit three in the row (302 of 304 wide).
-- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
-- In-game acceptance pending: the three labels fitting their buttons, collapsing
-  and expanding in and out of combat, and while searching the quest log.
-- No version change (TOC stays 0.4.0); based on `1e4309f`.
-
-## 2026-12-26: Track Zone Quests missed a quest
-
-- Reported in game: the first quest under the current zone in the quest log was
-  not tracked. Likely cause, not confirmed in game: `GetQuestsOnMap` leaves out
-  quests without a map icon. Quests under the zone's header in the log are now
-  tracked as well as those with an icon there.
-- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
-- In game: the user confirms the fix worked on `2c8da58`. The other checks in the
-  two entries below were not separately reported.
-- No version change (TOC stays 0.4.0); based on `5fb03f8`.
-
-## 2026-12-26: Track Zone Quests button
-
-- User asked for a button to track the quests in the current location. Taken as
-  the zone the player is in (`C_Map.GetBestMapForUnit`), not the map viewed;
-  in a cave with its own map, the zone around it too. It only adds quests.
-- The quests come from `C_QuestLog.GetQuestsOnMap`, so one the game gives no
-  map icon there is not picked up. Grey in combat, as Untrack All is.
-- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
-- In-game acceptance pending: both buttons fitting the row, which quests it
-  picks in a zone, a city and a cave, and Questie's tracker following it.
-- No version change (TOC stays 0.4.0); based on `46b5ea4`.
-
-## 2026-12-26: Untrack All button
-
-- User asked for a button under the quest log's search bar that unchecks all
-  tracked quests. It has no confirmation and no setting; `/mqv off` removes it.
-- The gap there is only 7 high, so the quest list starts 24 lower. Offsets come
-  from Blizzard's source (`forever` branch, 1.60.1.71619), not from the game.
-- Grey in combat: `QUEST_WATCH_LIST_CHANGED` is a synchronous event, so the map
-  redraws its icons inside the addon's call, which could be blocked then.
-- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
-- In-game acceptance pending: the button's look and spacing (also with OpenMap
-  and full screen), untracking with Questie's tracker on, blocked actions in a
-  later fight, and reaching the button with a controller.
-- No version change (TOC stays 0.4.0); based on `653c491`.
-
 ## 2026-12-10: Carried forward (0.1.0 to 0.2.0)
 
 - In-game: the card, ready state, item rewards, and the close-map fix are
@@ -145,3 +55,11 @@ Earlier entries are in `docs/development-history.md`.
   the prompt on Blizzard's map and in OpenMap's controller view.
 - The CurseForge description changed again in 0.4.0 (hover glow, following the
   quest log, card position); pasting it by hand is still pending.
+- Carried forward after 0.5.0: the user reported no errors using the tracking
+  buttons and then fighting, and that all tests pass for the snapped card. Not
+  separately reported: Blizzard's tracker still updating after those buttons,
+  Questie's tracker following them, Track Zone Quests in a city and a cave,
+  Collapse All in combat and while searching the log, the buttons with a
+  controller, choosing **Beside the map** in the settings, and a scaled map.
+- The CurseForge description changed again in 0.5.0 (quest log buttons, snapping
+  beside the map); pasting it by hand is still pending.
