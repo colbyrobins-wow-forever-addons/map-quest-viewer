@@ -33,7 +33,8 @@ Earlier entries are in `docs/development-history.md`.
   quests without a map icon. Quests under the zone's header in the log are now
   tracked as well as those with an icon there.
 - Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
-- In-game acceptance pending: that the reported quest is now tracked.
+- In game: the user confirms the fix worked on `2c8da58`. The other checks in the
+  two entries below were not separately reported.
 - No version change (TOC stays 0.4.0); based on `5fb03f8`.
 
 ## 2026-12-26: Track Zone Quests button
