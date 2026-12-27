@@ -82,6 +82,21 @@ function addon.CardCorner(position, saved, gamepadUI)
     return "TOPLEFT", 10, top
 end
 
+-- Whether the card fits between the map window's right edge and the screen's.
+function addon.FitsBeside(mapRight, screenRight, cardWidth)
+    if not (mapRight and screenRight and cardWidth) then return false end
+    return mapRight + cardWidth <= screenRight
+end
+
+-- Whether a card dropped here snaps to the map window's right side: its left
+-- edge near the window's right one, somewhere along its height. card and map
+-- are { left, right, top, bottom }.
+local SNAP = 40
+function addon.SnapsBeside(card, map)
+    if not (card.left and card.top and card.bottom and map.right and map.top and map.bottom) then return false end
+    return math.abs(card.left - map.right) <= SNAP and card.top >= map.bottom and card.bottom <= map.top
+end
+
 -- The scroll offset that brings a list row into view, or nil when it is
 -- already fully shown (or nothing can be worked out). offset: the current
 -- scroll; view: the visible height; range: the most the list scrolls;

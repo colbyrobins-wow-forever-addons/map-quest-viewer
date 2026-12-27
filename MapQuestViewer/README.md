@@ -11,7 +11,10 @@ quests. By default the quest log on the right stays as it is; see Settings.
 - With the card open, click another quest's name or icon in the quest log to
   switch the card to it.
 - Click the same map icon again, or the card's X, to close it.
-- Drag the card to move it; it remembers the spot.
+- Drag the card to move it; it remembers the spot. Drop it by the map's right
+  edge to snap it beside the map, where it stays to the right of the quest log
+  as the log opens and closes. Without room there, such as in full screen, it
+  opens over the map instead.
 - Hover a quest in the quest list on the right to see its rewards (XP, money,
   items, and choices) in its tooltip.
 - **Untrack All**, under the quest log's search bar, unchecks every tracked
@@ -39,7 +42,7 @@ off by default:
   instead.
 
 - **Card position**: the corner of the map the card opens in (top left by
-  default), or Custom, the spot you last dragged it to.
+  default), beside the map on its right side, or Custom, the spot you last dragged it to.
 
 ## Commands
 

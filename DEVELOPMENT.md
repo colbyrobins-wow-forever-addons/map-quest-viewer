@@ -26,6 +26,19 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-27: Snap the quest card beside the map
+
+- User asked to snap the card to the side of the map, staying to the right of
+  the quest log when it opens. Dropping it within 40 of the map window's right
+  edge, or a new **Card position** choice, hangs it from that edge; the quest log
+  is inside the window, in Blizzard's map and OpenMap's.
+- Without room for the card there it goes over the map, left of the quest log.
+- Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
+- In-game acceptance pending: snapping by dragging and from the settings,
+  opening and closing the quest log, moving and resizing the map, full screen,
+  OpenMap, and a scaled map window.
+- No version change (TOC stays 0.4.0); based on `1868679`.
+
 ## 2026-12-26: Review fixes for Track Zone Quests
 
 - It now leaves out hidden quests, tasks and bounties, which could have left

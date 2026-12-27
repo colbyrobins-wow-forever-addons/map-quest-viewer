@@ -8,6 +8,9 @@
   zone you are in, keeping those already tracked. Not in combat.
 - New **Collapse All** button next to those: collapses every zone in the quest
   log, or expands them all when they are collapsed.
+- The quest card can snap to the side of the map: drag it to the map's right
+  edge, or choose **Beside the map** under **Card position**. It stays to the
+  right of the quest log as the log opens and closes.
 
 ## 0.4.0 - 2026-12-20
 

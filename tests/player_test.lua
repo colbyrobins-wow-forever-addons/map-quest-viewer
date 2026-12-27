@@ -421,6 +421,70 @@ Story("choosing where the window opens", function()
     game:AssertHealthy()
 end)
 
+Story("snapping the window beside the map", function()
+    local POSITION, SIDE = "Card position", "Beside the map (right side)"
+    local game = NewClient()
+    local env = game.env
+    -- "beside": against the map's right edge, at x. "log": over the map, left of the quest log.
+    local function At(want, x)
+        local point, relative, relativePoint = env.MapQuestViewerCard:GetPoint()
+        if want == "beside" then
+            assert(point == "TOPLEFT" and relative == env.WorldMapFrame and relativePoint == "TOPRIGHT", "Not beside the map")
+            assert(env.MapQuestViewerCard:GetLeft() == x, "It is at " .. env.MapQuestViewerCard:GetLeft())
+        elseif want == "log" then
+            assert(point == "TOPRIGHT" and relative == env.QuestMapFrame and relativePoint == "TOPLEFT", "Not by the log")
+        else
+            assert(point == "TOPRIGHT" and relative == env.WorldMapFrame.ScrollContainer, "Not in the map's corner")
+        end
+    end
+    game:OpenMap()
+    game:ShowQuestLog(false)
+    game:ClickIcon(1)
+    game:DragCardTo(740, -300) -- the map ends at 718
+    assert(game:ChosenSetting(POSITION) == SIDE, "Snaps when dropped by the map's right edge")
+    At("beside", 720)
+    game:ShowQuestLog(true)
+    At("beside", 1053) -- right of the quest log
+    game:DragCardTo(1040, -200)
+    At("beside", 1053) -- snaps back
+    game:ShowQuestLog(false)
+    At("beside", 720)
+    game:CloseCard()
+    game:ShowQuestLog(true)
+    game:ClickIcon(2)
+    At("beside", 1053)
+    -- No room beside the map.
+    game.mapLeft = 200
+    game:NextFrames()
+    At("log")
+    game:ShowQuestLog(false)
+    At("beside", 904)
+    game.maximized = true
+    game:NextFrames()
+    At("map")
+    game.maximized = false
+    game:NextFrames()
+    At("beside", 904)
+    game.mapLeft = 16
+    game:AssertHealthy()
+    -- Kept after a /reload.
+    game = NewClient({ saved = env.MapQuestViewerDB })
+    env = game.env
+    game:OpenMap()
+    game:ClickIcon(1)
+    At("beside", 1053)
+    -- Dropped elsewhere, or by the edge but below the map, it stays there.
+    game:DragCardTo(1060, -700)
+    assert(game:ChosenSetting(POSITION) == "Custom (where you dragged it)")
+    game:ChooseSetting(POSITION, SIDE)
+    At("beside", 1053)
+    game:DragCardTo(300, -200)
+    game:ShowQuestLog(false)
+    local _, _, _, x = env.MapQuestViewerCard:GetPoint()
+    assert(x == 300 and game:ChosenSetting(POSITION) == "Custom (where you dragged it)")
+    game:AssertHealthy()
+end)
+
 Story("moving the window, and /mqv", function()
     local game = NewClient()
     game:OpenMap()

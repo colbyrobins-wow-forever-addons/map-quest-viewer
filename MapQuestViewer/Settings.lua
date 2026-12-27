@@ -24,6 +24,7 @@ local POSITIONS = {
     { "TOPRIGHT", "Top right" },
     { "BOTTOMLEFT", "Bottom left" },
     { "BOTTOMRIGHT", "Bottom right" },
+    { "SIDE", "Beside the map (right side)" },
     { "CUSTOM", "Custom (where you dragged it)" },
 }
 
@@ -57,7 +58,8 @@ function addon.RegisterSettings(db, onChange, onMove)
             S.VarType.String, "Card position", "TOPLEFT")
         positionSetting:SetValueChangedCallback(function() onMove() end)
         S.CreateDropdown(category, positionSetting, PositionChoices,
-            "Which corner of the map the quest card opens in. Dragging the card with the mouse sets this to Custom.")
+            "Where the quest card opens: in a corner of the map, or beside it, to the right of the quest log."
+            .. " Dragging the card to the map's right edge snaps it beside the map; anywhere else sets this to Custom.")
     end
     S.RegisterAddOnCategory(category)
     return true

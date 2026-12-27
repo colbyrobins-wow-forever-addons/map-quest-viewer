@@ -173,9 +173,13 @@ function addon.CreateCard(parent)
     card:EnableMouse(true)
     card:SetMovable(true)
     card:RegisterForDrag("LeftButton")
-    card:SetScript("OnDragStart", card.StartMoving)
+    card:SetScript("OnDragStart", function(self)
+        self.dragging = true
+        self:StartMoving()
+    end)
     card:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
+        self.dragging = false
         if addon.SaveCardPosition then addon.SaveCardPosition(self) end
     end)
     if card.SetBackdrop then

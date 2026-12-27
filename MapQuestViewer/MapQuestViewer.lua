@@ -27,8 +27,47 @@ local function GamepadUI()
     return ok and on == true
 end
 
+-- A frame's edges on the screen, whatever its scale.
+local function Edges(frame)
+    local scale = frame:GetEffectiveScale() or 1
+    local function At(value) return value and value * scale end
+    return { left = At(frame:GetLeft()), right = At(frame:GetRight()),
+        top = At(frame:GetTop()), bottom = At(frame:GetBottom()) }
+end
+
+-- Snapped beside the map ("SIDE"), the card hangs from the map window's right
+-- edge. The quest log is part of that window, so the card stays to its right as
+-- it opens and closes. Without room there (full screen, or a window near the
+-- screen's edge) it goes over the map instead, left of the quest log.
+local SIDE_GAP = 2
+local sidePlace -- which of these it was last put in: "beside", "log" or "map"
+local function FitsBeside()
+    local width = ((card:GetWidth() or 0) + SIDE_GAP) * (card:GetEffectiveScale() or 1)
+    return addon.FitsBeside(Edges(WorldMapFrame).right, Edges(UIParent).right, width)
+end
+
+local function SidePlace()
+    if FitsBeside() then return "beside" end
+    local log = _G.QuestMapFrame
+    return type(log) == "table" and log:IsVisible() and "log" or "map"
+end
+
+local function PlaceCardAtSide()
+    sidePlace = SidePlace()
+    card:ClearAllPoints()
+    if sidePlace == "beside" then
+        card:SetPoint("TOPLEFT", WorldMapFrame, "TOPRIGHT", SIDE_GAP, 0)
+    elseif sidePlace == "log" then
+        card:SetPoint("TOPRIGHT", _G.QuestMapFrame, "TOPLEFT", -42, -52)
+    else
+        local corner, x, y = addon.CardCorner("TOPRIGHT", nil, GamepadUI())
+        card:SetPoint(corner, WorldMapFrame.ScrollContainer or WorldMapFrame, corner, x, y)
+    end
+end
+
 local function PlaceCard()
     if not card then return end
+    if MapQuestViewerDB.cardPosition == "SIDE" then return PlaceCardAtSide() end
     local saved = MapQuestViewerDB.position
     local corner, x, y = addon.CardCorner(MapQuestViewerDB.cardPosition, saved, GamepadUI())
     card:ClearAllPoints()
@@ -39,7 +78,19 @@ local function PlaceCard()
     end
 end
 
+-- The map was moved or resized, or the quest log opened or closed: there may
+-- be room beside it now, or no longer.
+local function KeepAtSide()
+    if MapQuestViewerDB.cardPosition ~= "SIDE" or card.dragging then return end
+    if SidePlace() ~= sidePlace then PlaceCardAtSide() end
+end
+
 function addon.SaveCardPosition(frame)
+    if FitsBeside() and addon.SnapsBeside(Edges(frame), Edges(WorldMapFrame)) then
+        addon.SetCardPosition(MapQuestViewerDB, "SIDE")
+        PlaceCard() -- (the setting may have been that already)
+        return
+    end
     local point, _, relativePoint, x, y = frame:GetPoint(1)
     MapQuestViewerDB.position = { point = point, relativePoint = relativePoint, x = x, y = y }
     addon.SetCardPosition(MapQuestViewerDB, "CUSTOM")
@@ -255,6 +306,7 @@ local function Unlight()
 end
 
 local function OnCardUpdate(self, elapsed)
+    KeepAtSide()
     if not self:IsMouseOver() then return Unlight() end
     sinceGlow = sinceGlow + elapsed
     if self.lit and sinceGlow < GLOW_REFRESH then return end

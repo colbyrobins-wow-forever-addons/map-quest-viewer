@@ -126,11 +126,30 @@ function FakeClient:BuildWidgets()
     function Methods:StopMovingOrSizing()
         self.points = { { "TOPLEFT", client.env.UIParent, "TOPLEFT", client.cursor[1], client.cursor[2] } }
     end
+    -- Edges on the screen, for the few frames the addon asks about: those with
+    -- `edges`, and the quest card dragged somewhere or hung from the map's side.
+    function Methods:GetEffectiveScale() return self.scale or 1 end
+    function Methods:SetSize(width) self.width = width end
+    function Methods:GetWidth() return self.width end
+    function Methods:GetRight() return self.edges and self.edges().right end
+    function Methods:GetTop()
+        if self.edges then return self.edges().top end
+        local _, relative, relativePoint, _, y = self:GetPoint(1)
+        assert(relativePoint:find("^TOP"), "Unknown edge")
+        return relative:GetTop() + y
+    end
+    function Methods:GetBottom() return self.edges and self.edges().bottom or self:GetTop() - self.height end
+    function Methods:GetLeft()
+        if self.edges then return self.edges().left end
+        local point, relative, relativePoint, x = self:GetPoint(1)
+        assert(point == "TOPLEFT", "Unknown edge")
+        return (relativePoint == "TOPRIGHT" and relative:GetRight() or relative:GetLeft()) + x
+    end
     function Methods:GetFrameLevel() return 1 end
     function Methods:CreateFontString() return client:CreateFrame("FontString", nil, self) end
     function Methods:CreateTexture() return client:CreateFrame("Texture", nil, self) end
     -- Looks only: accepted and ignored.
-    for _, name in ipairs({ "SetSize", "SetWidth", "SetAllPoints", "SetFrameStrata", "SetFrameLevel",
+    for _, name in ipairs({ "SetWidth", "SetAllPoints", "SetFrameStrata", "SetFrameLevel",
         "SetClampedToScreen", "EnableMouse", "SetMovable", "RegisterForDrag", "StartMoving", "SetJustifyH",
         "SetFontObject", "SetTextColor", "SetTexture", "SetAtlas", "SetBackdrop", "SetBackdropBorderColor", "SetBlendMode", "SetVertexColor" }) do
         Methods[name] = function() end
@@ -148,6 +167,7 @@ function FakeClient:BuildWidgets()
     end
     env.CreateFrame = function(...) return client:CreateFrame(...) end
     env.UIParent = self:CreateFrame("Frame")
+    env.UIParent.edges = function() return { left = 0, right = 1365, top = 768, bottom = 0 } end
     env.hooksecurefunc = function(target, name, hook)
         if type(target) == "string" then target, name, hook = env, target, name end
         local original = target[name]
@@ -347,6 +367,13 @@ function FakeClient:BuildWorldMap()
     local map = self:CreateFrame("Frame")
     env.WorldMapFrame = map
     map.shown = false
+    -- The window: wider with the quest log open, or the whole screen.
+    client.mapLeft, client.maximized = 16, false
+    map.edges = function()
+        if client.maximized then return env.UIParent.edges() end
+        local width = 702 + (env.QuestMapFrame.shown and 333 or 0)
+        return { left = client.mapLeft, right = client.mapLeft + width, top = 650, bottom = 116 }
+    end
     map.ScrollContainer = self:CreateFrame("Frame", nil, map)
     local active, free = {}, {}
 
@@ -741,6 +768,11 @@ function FakeClient:DragCardTo(x, y)
     self:Fire(card, "OnDragStart")
     self.cursor = { x, y }
     self:Fire(card, "OnDragStop")
+end
+
+function FakeClient:ShowQuestLog(shown)
+    if shown then self.env.QuestMapFrame:Show() else self.env.QuestMapFrame:Hide() end
+    self:NextFrames()
 end
 
 function FakeClient:LogRow(questID)
