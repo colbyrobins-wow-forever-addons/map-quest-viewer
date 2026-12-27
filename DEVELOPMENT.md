@@ -26,6 +26,17 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-27: 0.5.0 release preparation
+
+- User said "all tests pass" and asked to deploy. Recorded as acceptance of the
+  build and release and publication authorization. What was and was not
+  separately reported is in the entries below.
+- Minor release 0.5.0 (new features): TOC version and notes,
+  `MapQuestViewer/CHANGELOG.md`, both READMEs, `release/changelog-0.5.0.md`,
+  `release/curseforge-description.md`, and `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `4eeefbf`.
+- Local: `scripts/check.ps1` passed on the prepared files.
+
 ## 2026-12-27: Snap the quest card beside the map
 
 - User asked to snap the card to the side of the map, staying to the right of

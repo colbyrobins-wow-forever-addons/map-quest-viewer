@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 - 2026-12-27
 
 - New **Untrack All** button under the quest log's search bar: unchecks every
   tracked quest at once. Not in combat.

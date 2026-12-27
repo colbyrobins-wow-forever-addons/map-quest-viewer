@@ -17,11 +17,17 @@ more opening a quest's details, losing the quest list, and clicking Back.
   item tooltips on hover.
 - **Rewards in the quest list:** hover a quest in the quest list on the right
   of the map and its tooltip shows the same rewards.
-- **The quest log stays put:** by default, Blizzard's quest log on the right of
-  the map is left alone. Two options can link it to your clicks; see Settings.
+- **The quest log stays put:** by default, clicking a quest icon doesn't change
+  the quest log beside the map. Two options can link it to your clicks; see
+  Settings.
+- **Quest log buttons,** under its search bar: **Untrack All** unchecks every
+  tracked quest, **Track Zone Quests** tracks the quests for the zone you are
+  in, and **Collapse All** collapses or expands every zone.
 - **Easy to find on the map:** hover the card and its quest's icon glows.
 - **Follows the quest log:** with the card open, click another quest's name or
   icon in the quest log and the card switches to it.
+- **Snaps beside the map:** drag the card to the map's right edge and it stays
+  there, to the right of the quest log as the log opens and closes.
 - **Movable:** drag the card anywhere and it remembers the spot, or pick a
   corner of the map in the settings, no mouse needed.
 
@@ -39,7 +45,7 @@ off by default:
   see "Interface action failed because of an AddOn" in combat with this on,
   turn it off and `/reload`.
 - **Card position:** the corner of the map the card opens in (top left by
-  default), or Custom, the spot you last dragged it to.
+  default), beside the map on its right side, or Custom, the spot you last dragged it to.
 
 ## Commands
 
@@ -57,6 +63,10 @@ off by default:
 - Works on Blizzard's own quest icons and on OpenMap's stitched-map quest
   icons, with the mouse or a controller (press A on the icon under the map
   cursor). Icons drawn by other addons, such as Questie, are not handled.
+- The two tracking buttons are grey in combat. `/mqv off` removes the quest log
+  buttons along with the card.
+- Without room beside the map, such as in full screen, a snapped card opens over
+  the map instead.
 - Values the client keeps restricted are skipped, never guessed.
 
 ## Compatibility
