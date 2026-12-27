@@ -36,9 +36,10 @@ Earlier entries are in `docs/development-history.md`.
   OpenMap's source reports tainted "secret" aura errors and a tracker that stops
   updating from that, in or out of combat. The fake client can't show it.
 - Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
-- In-game acceptance pending, before any release: with script errors on, click
-  both buttons, then fight and make quest progress; no errors, and the tracker
-  keeps updating. Also the button on entering a cave with the map open.
+- In game, 2026-12-27: asked to click both buttons with script errors on, then
+  fight and make quest progress, the user reports no errors. Not separately
+  reported: Blizzard's tracker still updating, and the button on entering a cave
+  with the map open.
 - No version change (TOC stays 0.4.0); based on `aa6919a`.
 
 ## 2026-12-26: Collapse All button
