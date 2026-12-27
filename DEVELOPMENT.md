@@ -34,9 +34,10 @@ Earlier entries are in `docs/development-history.md`.
   is inside the window, in Blizzard's map and OpenMap's.
 - Without room for the card there it goes over the map, left of the quest log.
 - Local checks passed (`scripts/check.ps1`: luacheck, both Lua suites, TOC).
-- In-game acceptance pending: snapping by dragging and from the settings,
-  opening and closing the quest log, moving and resizing the map, full screen,
-  OpenMap, and a scaled map window.
+- In game: the user reports all tests pass, on `4eeefbf`. They were asked to check
+  snapping by dragging, opening and closing the quest log, moving and resizing
+  the map with OpenMap, and full screen. Not in that list: choosing it in the
+  settings, and a scaled map window.
 - No version change (TOC stays 0.4.0); based on `1868679`.
 
 ## 2026-12-26: Review fixes for Track Zone Quests
