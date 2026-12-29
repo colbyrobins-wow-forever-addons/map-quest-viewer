@@ -97,6 +97,14 @@ function addon.SnapsBeside(card, map)
     return math.abs(card.left - map.right) <= SNAP and card.top >= map.bottom and card.bottom <= map.top
 end
 
+-- How far above (+) or below (-) the map's top a card snapped beside it goes:
+-- where it was dropped (saved; the top until then), but no higher than the map
+-- and always next to some of it, should the map be smaller now.
+function addon.SideOffset(saved, mapHeight)
+    if type(saved) ~= "number" or type(mapHeight) ~= "number" then return 0 end
+    return math.min(0, math.max(saved, SNAP - mapHeight))
+end
+
 -- The scroll offset that brings a list row into view, or nil when it is
 -- already fully shown (or nothing can be worked out). offset: the current
 -- scroll; view: the visible height; range: the most the list scrolls;

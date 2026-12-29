@@ -59,7 +59,7 @@ function addon.RegisterSettings(db, onChange, onMove)
         positionSetting:SetValueChangedCallback(function() onMove() end)
         S.CreateDropdown(category, positionSetting, PositionChoices,
             "Where the quest card opens: in a corner of the map, or beside it, to the right of the quest log."
-            .. " Dragging the card to the map's right edge snaps it beside the map; anywhere else sets this to Custom.")
+            .. " Dragging the card to the map's right edge sticks it there, at any height; anywhere else sets this to Custom.")
     end
     S.RegisterAddOnCategory(category)
     return true

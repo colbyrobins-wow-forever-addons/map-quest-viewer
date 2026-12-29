@@ -35,10 +35,11 @@ local function Edges(frame)
         top = At(frame:GetTop()), bottom = At(frame:GetBottom()) }
 end
 
--- Snapped beside the map ("SIDE"), the card hangs from the map window's right
--- edge. The quest log is part of that window, so the card stays to its right as
--- it opens and closes. Without room there (full screen, or a window near the
--- screen's edge) it goes over the map instead, left of the quest log.
+-- Snapped beside the map ("SIDE"), the card sticks to the map window's right
+-- edge, at the height it was dropped (sideY). The quest log is part of that
+-- window, so the card stays to its right as it opens and closes. Without room
+-- there (full screen, or a window near the screen's edge) it goes over the map
+-- instead, left of the quest log.
 local SIDE_GAP = 2
 local sidePlace -- which of these it was last put in: "beside", "log" or "map"
 local function FitsBeside()
@@ -56,7 +57,9 @@ local function PlaceCardAtSide()
     sidePlace = SidePlace()
     card:ClearAllPoints()
     if sidePlace == "beside" then
-        card:SetPoint("TOPLEFT", WorldMapFrame, "TOPRIGHT", SIDE_GAP, 0)
+        local map = Edges(WorldMapFrame)
+        local height = map.top and map.bottom and (map.top - map.bottom) / (card:GetEffectiveScale() or 1)
+        card:SetPoint("TOPLEFT", WorldMapFrame, "TOPRIGHT", SIDE_GAP, addon.SideOffset(MapQuestViewerDB.sideY, height))
     elseif sidePlace == "log" then
         card:SetPoint("TOPRIGHT", _G.QuestMapFrame, "TOPLEFT", -42, -52)
     else
@@ -86,7 +89,9 @@ local function KeepAtSide()
 end
 
 function addon.SaveCardPosition(frame)
-    if FitsBeside() and addon.SnapsBeside(Edges(frame), Edges(WorldMapFrame)) then
+    local dropped, map = Edges(frame), Edges(WorldMapFrame)
+    if FitsBeside() and addon.SnapsBeside(dropped, map) then
+        MapQuestViewerDB.sideY = (dropped.top - map.top) / (frame:GetEffectiveScale() or 1)
         addon.SetCardPosition(MapQuestViewerDB, "SIDE")
         PlaceCard() -- (the setting may have been that already)
         return
@@ -756,7 +761,7 @@ SLASH_MAPQUESTVIEWER1 = "/mqv"
 SlashCmdList.MAPQUESTVIEWER = function(msg)
     MapQuestViewerDB = MapQuestViewerDB or {}
     if type(msg) == "string" and msg:lower():match("^%s*reset%s*$") then
-        MapQuestViewerDB.position = nil
+        MapQuestViewerDB.position, MapQuestViewerDB.sideY = nil, nil
         addon.SetCardPosition(MapQuestViewerDB, "TOPLEFT")
         PlaceCard()
         Print("card position reset.")

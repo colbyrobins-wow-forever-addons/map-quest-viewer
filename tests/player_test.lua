@@ -426,12 +426,13 @@ Story("snapping the window beside the map", function()
     local POSITION, SIDE = "Card position", "Beside the map (right side)"
     local game = NewClient()
     local env = game.env
-    -- "beside": against the map's right edge, at x. "log": over the map, left of the quest log.
-    local function At(want, x)
-        local point, relative, relativePoint = env.MapQuestViewerCard:GetPoint()
+    -- "beside": against the map's right edge, at x, y below its top. "log": over the map, left of the quest log.
+    local function At(want, x, y)
+        local point, relative, relativePoint, _, gotY = env.MapQuestViewerCard:GetPoint()
         if want == "beside" then
             assert(point == "TOPLEFT" and relative == env.WorldMapFrame and relativePoint == "TOPRIGHT", "Not beside the map")
             assert(env.MapQuestViewerCard:GetLeft() == x, "It is at " .. env.MapQuestViewerCard:GetLeft())
+            assert(gotY == y, "It is " .. gotY .. " from the map's top")
         elseif want == "log" then
             assert(point == "TOPRIGHT" and relative == env.QuestMapFrame and relativePoint == "TOPLEFT", "Not by the log")
         else
@@ -443,29 +444,29 @@ Story("snapping the window beside the map", function()
     game:ClickIcon(1)
     game:DragCardTo(740, -300) -- the map ends at 718
     assert(game:ChosenSetting(POSITION) == SIDE, "Snaps when dropped by the map's right edge")
-    At("beside", 720)
+    At("beside", 720, -182)
     game:ShowQuestLog(true)
-    At("beside", 1053) -- right of the quest log
+    At("beside", 1053, -182) -- right of the quest log
     game:DragCardTo(1040, -200)
-    At("beside", 1053) -- snaps back
+    At("beside", 1053, -82) -- snaps back
     game:ShowQuestLog(false)
-    At("beside", 720)
+    At("beside", 720, -82)
     game:CloseCard()
     game:ShowQuestLog(true)
     game:ClickIcon(2)
-    At("beside", 1053)
+    At("beside", 1053, -82)
     -- No room beside the map.
     game.mapLeft = 200
     game:NextFrames()
     At("log")
     game:ShowQuestLog(false)
-    At("beside", 904)
+    At("beside", 904, -82)
     game.maximized = true
     game:NextFrames()
     At("map")
     game.maximized = false
     game:NextFrames()
-    At("beside", 904)
+    At("beside", 904, -82)
     game.mapLeft = 16
     game:AssertHealthy()
     -- Kept after a /reload.
@@ -473,16 +474,26 @@ Story("snapping the window beside the map", function()
     env = game.env
     game:OpenMap()
     game:ClickIcon(1)
-    At("beside", 1053)
+    At("beside", 1053, -82)
     -- Dropped elsewhere, or by the edge but below the map, it stays there.
     game:DragCardTo(1060, -700)
     assert(game:ChosenSetting(POSITION) == "Custom (where you dragged it)")
     game:ChooseSetting(POSITION, SIDE)
-    At("beside", 1053)
+    At("beside", 1053, -82)
     game:DragCardTo(300, -200)
     game:ShowQuestLog(false)
     local _, _, _, x = env.MapQuestViewerCard:GetPoint()
     assert(x == 300 and game:ChosenSetting(POSITION) == "Custom (where you dragged it)")
+    -- Up and down the side; never above the map, nor all the way below it.
+    game:DragCardTo(740, -500)
+    At("beside", 720, -382)
+    game:DragCardTo(740, -90)
+    At("beside", 720, 0)
+    game:DragCardTo(740, -640)
+    At("beside", 720, -494)
+    game:Type("/mqv reset")
+    game:ChooseSetting(POSITION, SIDE)
+    At("beside", 720, 0)
     game:AssertHealthy()
 end)
 

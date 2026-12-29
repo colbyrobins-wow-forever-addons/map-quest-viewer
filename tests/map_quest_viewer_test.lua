@@ -181,6 +181,12 @@ assert(Corner("BOTTOMLEFT", nil, false) == "BOTTOMLEFT 10 30")
 assert(addon.CardCorner("CUSTOM", dragged, true) == nil, "A dragged card goes where it was put")
 assert(Corner("CUSTOM", nil, false) == "TOPLEFT 10 -10", "Custom without a spot yet")
 
+-- How far down the map's side a snapped card goes.
+assert(addon.SideOffset(nil, 500) == 0 and addon.SideOffset(-200, nil) == 0, "At the top until dropped somewhere")
+assert(addon.SideOffset(-200, 500) == -200, "Where it was dropped")
+assert(addon.SideOffset(30, 500) == 0, "Not above the map")
+assert(addon.SideOffset(-490, 500) == -460 and addon.SideOffset(-200, 100) == -60, "Always beside some of the map")
+
 -- Scrolling a list row into view: rows already in view stay put.
 assert(addon.ScrollToShowRow(0, 300, 600, 100, 20) == nil, "A row in view stays put")
 assert(addon.ScrollToShowRow(0, 300, 600, 400, 20) == 300, "A row below lands a third of the way down")

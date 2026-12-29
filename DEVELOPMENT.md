@@ -26,6 +26,17 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-29: The snapped card stays at the height it is dropped
+
+- User asked for the card to stick anywhere along the side of the map, not only at
+  the top. Dropped by the map's right edge, it now keeps its height there (`sideY`),
+  no higher than the map's top and always beside at least 40 of it. `/mqv reset`
+  clears it. Without room beside the map it still opens at the top, over the map.
+- Local checks passed (luacheck, both Lua suites, TOC, on Ubuntu 24.04).
+- In-game acceptance pending: dropping it at several heights, the quest log opening
+  and closing, reopening the map, a `/reload`, and a moved, resized or scaled map.
+- No version change (TOC stays 0.5.0); based on `0c07ebd`.
+
 ## 2026-12-29: In-game check of the hide list and quest log button changes
 
 - In game: the user reports "everything works", on `90c57a0`. This covers the four

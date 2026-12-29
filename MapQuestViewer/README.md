@@ -12,7 +12,7 @@ quests. By default the quest log on the right stays as it is; see Settings.
   switch the card to it.
 - Click the same map icon again, or the card's X, to close it.
 - Drag the card to move it; it remembers the spot. Drop it by the map's right
-  edge to snap it beside the map, where it stays to the right of the quest log
+  edge to stick it beside the map, at any height. It stays to the right of the quest log
   as the log opens and closes. Without room there, such as in full screen, it
   opens over the map instead.
 - Hover a quest in the quest list on the right to see its rewards (XP, money,

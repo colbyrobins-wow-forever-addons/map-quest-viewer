@@ -7,6 +7,8 @@
   stay tracked, and the choice is remembered. Not in combat.
 - The quest log buttons have shorter names, to fit on one line: **Untrack**,
   **Track Zone** and **Collapse**. Hover one to see what it does.
+- A quest card snapped beside the map now stays at the height you drop it, anywhere
+  along the map's right edge, instead of jumping to the top.
 - New command, `/mqv buttons`: hides the quest log buttons, or brings them back.
 
 ## 0.5.0 - 2026-12-27
