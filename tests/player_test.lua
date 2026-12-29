@@ -773,6 +773,54 @@ Story("hiding the All Objectives list", function()
     game:AssertHealthy()
 end)
 
+Story("hiding the quest log buttons with /mqv buttons", function()
+    local game = NewClient()
+    local function Buttons(want)
+        local top = select(5, game.env.QuestScrollFrame:GetPoint(1))
+        for _, label in ipairs({ UNTRACK, TRACK_ZONE, COLLAPSE }) do
+            assert((game:LogButton(label) ~= nil) == want, label .. " should be " .. (want and "showing" or "hidden"))
+        end
+        assert(top == (want and -53 or -29), "The quest list starts at " .. top)
+    end
+    local function Says(text, back)
+        local line = game.chat[#game.chat - (back or 0)]
+        assert(line:find(text, 1, true), line)
+    end
+    game:Type("/mqv buttons") -- before the map was ever opened
+    Says("/mqv buttons brings them back")
+    game:OpenMap()
+    Buttons(false)
+    game:ClickIcon(2)
+    Shows(game, "Quest B") -- the rest of the addon stays on
+    game:Type("/mqv BUTTONS")
+    Buttons(true)
+    -- The on-screen list stays hidden, and the player is told so.
+    game:ClickLogButton(HIDE_LIST)
+    game:Type("/mqv buttons")
+    Buttons(false)
+    Says("quest log buttons hidden", 1) Says("quest list stays hidden")
+    game:Progress(1)
+    assert(not game:SeesTracker())
+    game:AssertHealthy()
+    -- Kept after a /reload, and through /mqv off and on.
+    game = NewClient({ saved = game.env.MapQuestViewerDB })
+    game:OpenMap()
+    Buttons(false)
+    assert(not game:SeesTracker())
+    game:Type("/mqv off")
+    game:Type("/mqv on")
+    Buttons(false)
+    game:Type("/mqv off")
+    game:Type("/mqv buttons")
+    Buttons(false)
+    Says("once the addon is on")
+    game:Type("/mqv on")
+    Buttons(true)
+    game:ClickLogButton(SHOW_LIST)
+    assert(game:SeesTracker())
+    game:AssertHealthy()
+end)
+
 -- A restless player: random actions, with what must always hold checked after
 -- each. A failure names the seed and the last steps, to replay it.
 local function Restless(seed)

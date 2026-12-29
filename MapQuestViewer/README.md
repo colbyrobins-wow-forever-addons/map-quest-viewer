@@ -54,6 +54,8 @@ off by default:
 - `/mqv`: show whether it is on, and the commands
 - `/mqv toggle`: turn it on or off
 - `/mqv on`, `/mqv off` (on by default)
+- `/mqv buttons`: hide the quest log buttons, or bring them back. The rest of the
+  addon stays on, and an on-screen quest list you hid stays hidden
 - `/mqv reset`: put the card back in the map's top-left corner
 
 ## Notes

@@ -26,6 +26,18 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-29: /mqv buttons
+
+- User asked for a command to hide the quest log buttons. `/mqv buttons` hides
+  them, or brings them back, for all characters (`hideButtons`), and gives the quest
+  list its space back. The card stays on. Unlike `/mqv off`, an on-screen list
+  hidden with **Hide List** stays hidden, and the chat message says so.
+- For the next release: add it to `release/curseforge-description.md`.
+- Local checks passed (luacheck, both Lua suites, TOC, on Ubuntu 24.04).
+- In game: the user likes the one-line buttons on `6d954ca`; no checks were
+  separately reported. Pending: this command, and the checks in the entries below.
+- No version change (TOC stays 0.5.0); based on `6d954ca`.
+
 ## 2026-12-29: Quest log buttons on one line
 
 - User asked to reduce the space the buttons take, and chose short labels on one

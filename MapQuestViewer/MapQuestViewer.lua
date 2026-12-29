@@ -667,7 +667,7 @@ local function CreateTrackRow(scroll)
 end
 
 local function ShowTrackRow()
-    local scroll, show = _G.QuestScrollFrame, Enabled()
+    local scroll, show = _G.QuestScrollFrame, Enabled() and not Option("hideButtons")
     if type(scroll) ~= "table" or type(scroll.SearchBox) ~= "table" then return end
     if show ~= trackRowShown then
         trackRowShown = show
@@ -762,9 +762,20 @@ SlashCmdList.MAPQUESTVIEWER = function(msg)
         Print("card position reset.")
         return
     end
+    if type(msg) == "string" and msg:lower():match("^%s*buttons%s*$") then
+        local hide = not Option("hideButtons")
+        MapQuestViewerDB.hideButtons = hide
+        ShowTrackRow()
+        Print(hide and "quest log buttons hidden. /mqv buttons brings them back."
+            or Enabled() and "quest log buttons showing."
+            or "quest log buttons will show once the addon is on: /mqv on")
+        -- (unlike /mqv off, this leaves that list as it is)
+        if hide and TrackerHidden() then Print("the on-screen quest list stays hidden too.") end
+        return
+    end
     local value = addon.ParseToggle(msg, Enabled())
     if value == nil then
-        Print((Enabled() and "on" or "off") .. ". Commands: /mqv on | off | toggle | reset")
+        Print((Enabled() and "on" or "off") .. ". Commands: /mqv on | off | toggle | buttons | reset")
         return
     end
     MapQuestViewerDB.enabled = value

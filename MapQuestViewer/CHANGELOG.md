@@ -7,6 +7,7 @@
   stay tracked, and the choice is remembered. Not in combat.
 - The quest log buttons have shorter names, to fit on one line: **Untrack**,
   **Track Zone** and **Collapse**. Hover one to see what it does.
+- New command, `/mqv buttons`: hides the quest log buttons, or brings them back.
 
 ## 0.5.0 - 2026-12-27
 
