@@ -26,6 +26,18 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-29: 0.6.0 release preparation
+
+- User said "deploy it" after reporting "everything works" on `90c57a0` and
+  "looks good" on `627ef59`. Recorded as acceptance of the build and release and
+  publication authorization. What was not separately reported is in the entries
+  below.
+- Minor release 0.6.0 (new features): TOC version and notes,
+  `MapQuestViewer/CHANGELOG.md`, both READMEs, `release/changelog-0.6.0.md`,
+  `release/curseforge-description.md`, and `release/UPLOAD-GUIDE.md` updated.
+- Runtime Lua files are those of `627ef59`.
+- Local: `scripts/check.ps1` passed on the prepared files.
+
 ## 2026-12-29: The snapped card stays at the height it is dropped
 
 - User asked for the card to stick anywhere along the side of the map, not only at

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 - 2026-12-29
 
 - New **Hide List** button beside the other quest log buttons: hides the All
   Objectives list on the right of the screen, and shows it again. Your quests

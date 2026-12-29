@@ -20,14 +20,18 @@ more opening a quest's details, losing the quest list, and clicking Back.
 - **The quest log stays put:** by default, clicking a quest icon doesn't change
   the quest log beside the map. Two options can link it to your clicks; see
   Settings.
-- **Quest log buttons,** under its search bar: **Untrack All** unchecks every
-  tracked quest, **Track Zone Quests** tracks the quests for the zone you are
-  in, and **Collapse All** collapses or expands every zone.
+- **Quest log buttons,** under its search bar: **Untrack** unchecks every
+  tracked quest, **Track Zone** tracks the quests for the zone you are in, and
+  **Collapse** collapses or expands every zone. Hover one to see what it does.
+- **Hide the on-screen quest list:** **Hide List**, beside those, hides the
+  game's All Objectives list on the right of the screen until you click **Show
+  List**. Your quests stay tracked.
 - **Easy to find on the map:** hover the card and its quest's icon glows.
 - **Follows the quest log:** with the card open, click another quest's name or
   icon in the quest log and the card switches to it.
-- **Snaps beside the map:** drag the card to the map's right edge and it stays
-  there, to the right of the quest log as the log opens and closes.
+- **Sticks beside the map:** drag the card to the map's right edge, at any
+  height, and it stays there, to the right of the quest log as the log opens and
+  closes.
 - **Movable:** drag the card anywhere and it remembers the spot, or pick a
   corner of the map in the settings, no mouse needed.
 
@@ -54,6 +58,7 @@ off by default:
 | `/mqv` | Show whether the card is on, and the commands |
 | `/mqv toggle` | Turn the card on or off |
 | `/mqv on`, `/mqv off` | Turn it on or off (on by default) |
+| `/mqv buttons` | Hide the quest log buttons, or bring them back |
 | `/mqv reset` | Put the card back in the map's top-left corner |
 
 ## Notes
@@ -63,8 +68,11 @@ off by default:
 - Works on Blizzard's own quest icons and on OpenMap's stitched-map quest
   icons, with the mouse or a controller (press A on the icon under the map
   cursor). Icons drawn by other addons, such as Questie, are not handled.
-- The two tracking buttons are grey in combat. `/mqv off` removes the quest log
-  buttons along with the card.
+- **Untrack**, **Track Zone** and **Hide List** are grey in combat. A hidden list
+  stays hidden through a fight, but if it holds a usable quest item it may still
+  take clicks until the fight ends.
+- `/mqv off` removes the quest log buttons along with the card, and brings back
+  a hidden quest list. `/mqv buttons` hides only the buttons.
 - Without room beside the map, such as in full screen, a snapped card opens over
   the map instead.
 - Values the client keeps restricted are skipped, never guessed.
