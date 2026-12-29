@@ -17,18 +17,19 @@ quests. By default the quest log on the right stays as it is; see Settings.
   opens over the map instead.
 - Hover a quest in the quest list on the right to see its rewards (XP, money,
   items, and choices) in its tooltip.
-- **Untrack All**, under the quest log's search bar, unchecks every tracked
+- **Untrack**, under the quest log's search bar, unchecks every tracked
   quest at once, including those under collapsed zones. It is grey when nothing
   is tracked and in combat.
-- **Track Zone Quests**, beside it, tracks every quest listed under the zone you
+- **Track Zone**, beside it, tracks every quest listed under the zone you
   are in, and any other with an icon on that zone's map, up to the game's limit
   of 25. Quests you already track stay tracked. It is grey when there are none to add and in combat.
-- **Collapse All**, next to those, collapses every zone in the quest log. With
-  all of them collapsed it becomes **Expand All**. It works in combat.
-- **Hide On-Screen Quest List**, under those, hides the game's All Objectives list on
-  the right of the screen and keeps it hidden; it then becomes **Show On-Screen
-  Quest List**. Quests stay tracked. It is grey in combat. Turning the addon off
-  with `/mqv off` brings the list back.
+- **Collapse**, next to those, collapses every zone in the quest log. With
+  all of them collapsed it becomes **Expand**. It works in combat.
+- **Hide List**, last in the row, hides the game's All Objectives list on the
+  right of the screen and keeps it hidden; it then becomes **Show List**. Quests
+  stay tracked. It is grey in combat. Turning the addon off with `/mqv off`
+  brings the list back.
+- Hover any of these buttons to see what it does.
 
 ## Settings
 

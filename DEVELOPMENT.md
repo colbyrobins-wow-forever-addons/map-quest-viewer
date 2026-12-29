@@ -26,6 +26,18 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-29: Quest log buttons on one line
+
+- User asked to reduce the space the buttons take, and chose short labels on one
+  line: **Untrack**, **Track Zone**, **Collapse** / **Expand** and **Hide List** /
+  **Show List** (66, 82, 74 and 74 wide). The quest list is back to starting 24
+  lower, as in 0.5.0. Tooltips, also on grey buttons, give the full names.
+- For the next release: `release/curseforge-description.md` still has the old names.
+- Local checks passed (luacheck, both Lua suites, TOC, on Ubuntu 24.04).
+- In-game acceptance pending: the labels fitting their buttons, the tooltips, and
+  the checks in the two entries below.
+- No version change (TOC stays 0.5.0); based on `5557ef5`.
+
 ## 2026-12-29: Clearer text on the hide button
 
 - User asked for the button to say more clearly what it hides. It now reads

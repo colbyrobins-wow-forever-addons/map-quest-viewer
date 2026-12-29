@@ -550,14 +550,28 @@ local function WatchTracker()
     end)
 end
 
--- The Untrack All, Track Zone Quests and Collapse All buttons, in a row of their
--- own between the quest log's search bar and its list, and Hide On-Screen Quest List
--- in one below. The list starts lower to make room;
+-- The Untrack, Track Zone, Collapse and Hide List buttons, in a row of their own
+-- between the quest log's search bar and its list. Their labels are short to fit
+-- one row; tooltips say the rest. The list starts lower to make room;
 -- the search bar and the settings button hang from the list's top, so they are
 -- put back up by as much.
-local TRACK_ROW = 48
+local TRACK_ROW = 24
 local trackRow -- the frame holding the buttons
 local trackRowShown = false
+
+local function ShowTrackTip(button)
+    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    GameTooltip:SetText(button.tipTitle)
+    GameTooltip:AddLine(button.tipText, 1, 1, 1, true)
+    GameTooltip:Show()
+end
+
+local function SetTrackTip(button, title, text)
+    if button.tipTitle == title then return end
+    button.tipTitle, button.tipText = title, text
+    -- (clicked or changed with the mouse still on it)
+    if GameTooltip:IsShown() and GameTooltip:GetOwner() == button then ShowTrackTip(button) end
+end
 
 local function UpdateTrackButtons(enteringCombat)
     if not trackRow then return end
@@ -565,9 +579,23 @@ local function UpdateTrackButtons(enteringCombat)
     trackRow.untrack:SetEnabled(addon.CanUntrackAll(_G, inCombat))
     trackRow.zone:SetEnabled(addon.CanTrackZone(_G, inCombat))
     local open, collapsed = addon.LogHeaders(_G)
-    trackRow.zones:SetText(#open == 0 and #collapsed > 0 and "Expand All" or "Collapse All")
+    if #open == 0 and #collapsed > 0 then
+        trackRow.zones:SetText("Expand")
+        SetTrackTip(trackRow.zones, "Expand All Zones", "Opens every zone in the quest log.")
+    else
+        trackRow.zones:SetText("Collapse")
+        SetTrackTip(trackRow.zones, "Collapse All Zones", "Closes every zone in the quest log.")
+    end
     trackRow.zones:SetEnabled(#open + #collapsed > 0)
-    trackRow.tracker:SetText(Option("hideTracker") and "Show On-Screen Quest List" or "Hide On-Screen Quest List")
+    if Option("hideTracker") then
+        trackRow.tracker:SetText("Show List")
+        SetTrackTip(trackRow.tracker, "Show On-Screen Quest List",
+            "Brings back the All Objectives list on the right side of your screen. Not in combat.")
+    else
+        trackRow.tracker:SetText("Hide List")
+        SetTrackTip(trackRow.tracker, "Hide On-Screen Quest List",
+            "Hides the All Objectives list on the right side of your screen. Your quests stay tracked. Not in combat.")
+    end
     trackRow.tracker:SetEnabled(not inCombat and type(_G.ObjectiveTrackerFrame) == "table")
 end
 
@@ -591,6 +619,9 @@ local function TrackButton(text, width, onClick)
         onClick()
         UpdateTrackButtons()
     end)
+    button:SetMotionScriptsWhileDisabled(true) -- tooltips while grey too
+    button:SetScript("OnEnter", ShowTrackTip)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     return button
 end
 
@@ -598,11 +629,13 @@ local function CreateTrackRow(scroll)
     trackRow = CreateFrame("Frame", nil, scroll)
     trackRow:SetSize(302, 20)
     trackRow:SetPoint("TOPLEFT", scroll.SearchBox, "BOTTOMLEFT", -5, -4)
-    trackRow.untrack = TrackButton("Untrack All", 84, function()
+    trackRow.untrack = TrackButton("Untrack", 66, function()
         if addon.CanUntrackAll(_G, InCombatLockdown()) then addon.UntrackAll(_G) end
     end)
     trackRow.untrack:SetPoint("LEFT", trackRow, "LEFT", 0, 0)
-    trackRow.zone = TrackButton("Track Zone Quests", 128, function()
+    SetTrackTip(trackRow.untrack, "Untrack All Quests",
+        "Unchecks every tracked quest, including those in collapsed zones. Not in combat.")
+    trackRow.zone = TrackButton("Track Zone", 82, function()
         if InCombatLockdown() then return end
         local left = addon.TrackZone(_G)
         if left > 0 then
@@ -610,16 +643,18 @@ local function CreateTrackRow(scroll)
         end
     end)
     trackRow.zone:SetPoint("LEFT", trackRow.untrack, "RIGHT", 2, 0)
+    SetTrackTip(trackRow.zone, "Track Zone Quests",
+        "Tracks every quest for the zone you are in. Quests you already track stay tracked. Not in combat.")
     -- Fine in combat: the event for it (QUEST_LOG_UPDATE) comes later, so the
     -- game redraws the list and the map in its own code.
-    trackRow.zones = TrackButton("Collapse All", 86, function() addon.ToggleLogHeaders(_G) end)
+    trackRow.zones = TrackButton("Collapse", 74, function() addon.ToggleLogHeaders(_G) end)
     trackRow.zones:SetPoint("LEFT", trackRow.zone, "RIGHT", 2, 0)
-    trackRow.tracker = TrackButton("Hide On-Screen Quest List", 302, function()
+    trackRow.tracker = TrackButton("Hide List", 74, function()
         if InCombatLockdown() then return end
         MapQuestViewerDB.hideTracker = not Option("hideTracker")
         ApplyTracker()
     end)
-    trackRow.tracker:SetPoint("TOPLEFT", trackRow, "BOTTOMLEFT", 0, -4)
+    trackRow.tracker:SetPoint("LEFT", trackRow.zones, "RIGHT", 2, 0)
     trackRow:RegisterEvent("PLAYER_REGEN_DISABLED")
     trackRow:RegisterEvent("PLAYER_REGEN_ENABLED")
     trackRow:RegisterEvent("ZONE_CHANGED_NEW_AREA")

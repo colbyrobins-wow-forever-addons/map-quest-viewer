@@ -7,9 +7,9 @@ local FakeClient = assert(loadfile("tests/support/fake_client.lua"))()
 
 local HIGHLIGHT = "Highlight the quest in the quest log"
 local OPEN = "Open the quest in the quest log"
-local UNTRACK, TRACK_ZONE = "Untrack All", "Track Zone Quests"
-local COLLAPSE, EXPAND = "Collapse All", "Expand All"
-local HIDE_LIST, SHOW_LIST = "Hide On-Screen Quest List", "Show On-Screen Quest List"
+local UNTRACK, TRACK_ZONE = "Untrack", "Track Zone"
+local COLLAPSE, EXPAND = "Collapse", "Expand"
+local HIDE_LIST, SHOW_LIST = "Hide List", "Show List"
 local ZONE, CITY, CAVE = 1429, 1453, 1500
 
 -- Ten quests in the log: 1 to 8 in the zone, 9 in the city, and 10 done here
@@ -525,7 +525,7 @@ Story("untracking every quest", function()
         assert(top + select(5, scroll.SettingsDropdown:GetPoint(1)) == settings, "The settings button moved")
     end
     game:OpenMap()
-    Layout(-77, -22, -4)
+    Layout(-53, -22, -4)
     Tracked("1,2,3,4,5,6,7,8,9", true)
     game:ClickIcon(2)
     game:ClickLogButton(UNTRACK)
@@ -541,14 +541,14 @@ Story("untracking every quest", function()
     game.collapsed["Elwynn Forest"] = true
     game:CloseMap()
     game:OpenMap()
-    Layout(-77, -22, -4) -- moved once, not on every opening
+    Layout(-53, -22, -4) -- moved once, not on every opening
     game:ClickLogButton(UNTRACK)
     Tracked("", false)
     game:Type("/mqv off")
     assert(not game:LogButton(UNTRACK), "Off: no button")
     Layout(-29, -22, -4)
     game:Type("/mqv on")
-    Layout(-77, -22, -4)
+    Layout(-53, -22, -4)
     Tracked("", false)
     -- The game keeps some new players from untracking quests.
     game.newPlayer = true
@@ -672,6 +672,39 @@ Story("collapsing and expanding the quest log", function()
     -- An empty quest log.
     for id = 1, 10 do game:Abandon(id) end
     assert(game:LogButton(COLLAPSE).disabled, "Nothing to collapse")
+    game:AssertHealthy()
+end)
+
+Story("reading what the quest log buttons do", function()
+    local game = NewClient()
+    local function Tip(want)
+        local got = game:Tooltip()
+        assert(got and got:find(want, 1, true), "The tooltip should say '" .. want .. "', got " .. tostring(got))
+    end
+    game:OpenMap()
+    for label, title in pairs({ [UNTRACK] = "Untrack All Quests", [TRACK_ZONE] = "Track Zone Quests",
+        [COLLAPSE] = "Collapse All Zones", [HIDE_LIST] = "Hide On-Screen Quest List" }) do
+        game:HoverLogButton(label)
+        Tip(title .. "\n")
+        game:LeaveLogButton(label)
+        assert(not game:Tooltip(), "The tooltip goes with the mouse")
+    end
+    -- A button that changes changes its tooltip under the mouse, and only its own.
+    game:HoverLogButton(HIDE_LIST)
+    game:ClickLogButton(HIDE_LIST)
+    Tip("Show On-Screen Quest List")
+    game:ClickLogButton(COLLAPSE)
+    Tip("Show On-Screen Quest List")
+    game:HoverLogButton(EXPAND)
+    game:ClickLogButton(EXPAND)
+    Tip("Collapse All Zones")
+    game:LeaveLogButton(COLLAPSE)
+    game:ClickLogButton(COLLAPSE)
+    assert(not game:Tooltip(), "No tooltip without the mouse")
+    -- Grey ones say why.
+    game:EnterCombat()
+    game:HoverLogButton(UNTRACK)
+    Tip("Not in combat")
     game:AssertHealthy()
 end)
 

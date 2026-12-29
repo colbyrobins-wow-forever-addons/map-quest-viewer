@@ -124,6 +124,7 @@ function FakeClient:BuildWidgets()
     function Methods:GetNumPoints() return #self.points end
     function Methods:GetPoint(i) return unpack(self.points[i or 1]) end
     function Methods:SetEnabled(enabled) self.disabled = not enabled end
+    function Methods:SetMotionScriptsWhileDisabled(on) self.motionWhileDisabled = on end
     function Methods:StopMovingOrSizing()
         self.points = { { "TOPLEFT", client.env.UIParent, "TOPLEFT", client.cursor[1], client.cursor[2] } }
     end
@@ -198,6 +199,7 @@ function FakeClient:BuildWidgets()
     function tooltip:IsShown() return self.shown end
     function tooltip:Show() self.shown = true end
     function tooltip:Hide() self.shown, self.owner = false, nil end
+    function tooltip:SetText(text) self.lines = { text } end
     function tooltip:AddLine(text) table.insert(self.lines, text) end
     function tooltip:SetItemByID(id) self.lines = { "item " .. id } end
 end
@@ -878,6 +880,20 @@ function FakeClient:ClickLogButton(text)
     local button = assert(self:LogButton(text), "No button " .. text)
     if not button.disabled then self:Fire(button, "OnClick", "LeftButton") end
     self:NextFrames()
+end
+
+-- Puts the mouse on a button above the quest list. Returns its tooltip, or nil.
+function FakeClient:HoverLogButton(text)
+    local button = assert(self:LogButton(text), "No button " .. text)
+    if not button.disabled or button.motionWhileDisabled then self:Fire(button, "OnEnter") end
+    return self:Tooltip()
+end
+
+function FakeClient:LeaveLogButton(text) self:Fire(assert(self:LogButton(text)), "OnLeave") end
+
+function FakeClient:Tooltip()
+    local tooltip = self.env.GameTooltip
+    return tooltip:IsShown() and table.concat(tooltip.lines, "\n") or nil
 end
 
 -- event: what the game sends for it, if not a change of zone.
