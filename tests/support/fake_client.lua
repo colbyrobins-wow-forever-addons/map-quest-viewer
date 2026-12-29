@@ -32,6 +32,7 @@ function FakeClient.New(options)
     client:BuildWidgets()
     client:BuildQuestApi()
     client:BuildWorldMap()
+    client:BuildTracker()
     client:BuildSettings()
     if options.openMap then client:BuildOpenMap() end
     client:LoadAddon(options.saved)
@@ -145,6 +146,7 @@ function FakeClient:BuildWidgets()
         assert(point == "TOPLEFT", "Unknown edge")
         return (relativePoint == "TOPRIGHT" and relative:GetRight() or relative:GetLeft()) + x
     end
+    function Methods:SetAlpha(alpha) self.alpha = alpha end
     function Methods:GetFrameLevel() return 1 end
     function Methods:CreateFontString() return client:CreateFrame("FontString", nil, self) end
     function Methods:CreateTexture() return client:CreateFrame("Texture", nil, self) end
@@ -572,6 +574,34 @@ function FakeClient:ClickBlizzardPin(pin, button)
     self.env.C_SuperTrack.SetSuperTrackedQuestID(not pin.selected and pin.questID or nil)
 end
 
+-- The "All Objectives" list (Blizzard_ObjectiveTrackerContainer.lua): on every
+-- quest update it shows itself again, a frame later, or hides with nothing
+-- tracked. With a quest item button in it (client.trackerItems) it is
+-- protected: in combat, addon code can't show or hide it.
+function FakeClient:BuildTracker()
+    local client = self
+    local tracker = self:CreateFrame("Frame", "ObjectiveTrackerFrame", self.env.UIParent)
+    client.trackerItems = true
+    function tracker:IsProtected() return client.trackerItems end
+    for _, name in ipairs({ "Show", "Hide" }) do
+        local original = tracker[name]
+        tracker[name] = function(frame)
+            if client.insecure and client.combat and client.trackerItems then
+                table.insert(client.blocked, "ObjectiveTrackerFrame:" .. name)
+                return
+            end
+            original(frame)
+        end
+    end
+    local function Update()
+        if client:TrackedQuests() ~= "" then tracker:Show() else tracker:Hide() end
+    end
+    local watcher = self:CreateFrame("Frame")
+    watcher:RegisterEvent("QUEST_LOG_UPDATE")
+    watcher:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
+    watcher:SetScript("OnEvent", function() table.insert(client.timers, { fn = Update, insecure = false }) end)
+end
+
 ---------------------------------------------------------------- settings, OpenMap, loading
 
 function FakeClient:BuildSettings()
@@ -636,6 +666,8 @@ function FakeClient:LoadAddon(saved)
         end
     end
     self:SendEvent("ADDON_LOADED", ADDON)
+    self:SendEvent("PLAYER_LOGIN")
+    self:NextFrames()
 end
 
 ---------------------------------------------------------------- what the player sees
@@ -826,6 +858,12 @@ function FakeClient:ListedQuests()
     return table.concat(ids, ",")
 end
 
+-- Whether the player sees the "All Objectives" list.
+function FakeClient:SeesTracker()
+    local tracker = self.env.ObjectiveTrackerFrame
+    return tracker:IsVisible() and tracker.alpha ~= 0
+end
+
 -- A button above the quest list by its text, or nil when it isn't showing.
 function FakeClient:LogButton(text)
     for _, row in ipairs(self.env.QuestScrollFrame.children) do
@@ -916,7 +954,7 @@ end
 -- Fails if anything went wrong out of the player's sight.
 function FakeClient:AssertHealthy()
     assert(#self.swallowed == 0, "The addon hid an error: " .. tostring(self.swallowed[1]))
-    assert(#self.blocked == 0, "The addon set up map pins in combat")
+    assert(#self.blocked == 0, "Blocked in combat: " .. tostring(self.blocked[1]))
 end
 
 return FakeClient

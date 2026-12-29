@@ -490,11 +490,72 @@ local function OnLogRowEnter(row)
     if questID and addon.AddRewardsToTooltip(GameTooltip, questID) then GameTooltip:Show() end
 end
 
+-- Blizzard's objective tracker, the "All Objectives" list on the right of the
+-- screen, kept hidden with hideTracker. Blizzard shows it again on every quest
+-- update, so it is hidden again each time: faded at once, then hidden a frame
+-- later, outside Blizzard's own call. Its quest item buttons can make it
+-- protected; it is then only faded in combat, and hidden or shown after it.
+local trackerHeld = false -- the addon has faded or hidden it, still to be undone
+local trackerWanted -- whether Blizzard would be showing it: not with nothing tracked
+local trackerHiding = false -- in the addon's own Hide
+local trackerEvents -- waits for the login, and for combat to end
+
+local function TrackerHidden() return Enabled() and Option("hideTracker") end
+
+local ApplyTracker
+local function HookTracker(tracker)
+    if trackerWanted ~= nil then return end
+    trackerWanted = tracker:IsShown()
+    tracker:HookScript("OnShow", function()
+        trackerWanted = true
+        if not TrackerHidden() then return end
+        tracker:SetAlpha(0)
+        C_Timer.After(0, ApplyTracker)
+    end)
+    hooksecurefunc(tracker, "Hide", function()
+        if not trackerHiding then trackerWanted = false end
+    end)
+    hooksecurefunc(tracker, "SetAlpha", function(_, alpha)
+        if alpha ~= 0 and TrackerHidden() then tracker:SetAlpha(0) end
+    end)
+end
+
+function ApplyTracker()
+    local tracker, hide = _G.ObjectiveTrackerFrame, TrackerHidden()
+    if type(tracker) ~= "table" or not (hide or trackerHeld) then return end
+    HookTracker(tracker)
+    local blocked = InCombatLockdown() and tracker:IsProtected()
+    if blocked then trackerEvents:RegisterEvent("PLAYER_REGEN_ENABLED") end
+    if hide then
+        trackerHeld = true
+        tracker:SetAlpha(0)
+        if tracker:IsShown() and not blocked then
+            trackerHiding = true
+            tracker:Hide()
+            trackerHiding = false
+        end
+    elseif not blocked then
+        trackerHeld = false
+        tracker:SetAlpha(1)
+        if trackerWanted then tracker:Show() end
+    end
+end
+
+local function WatchTracker()
+    trackerEvents = CreateFrame("Frame")
+    trackerEvents:RegisterEvent("PLAYER_LOGIN")
+    trackerEvents:SetScript("OnEvent", function(self, event)
+        self:UnregisterEvent(event)
+        C_Timer.After(0, ApplyTracker)
+    end)
+end
+
 -- The Untrack All, Track Zone Quests and Collapse All buttons, in a row of their
--- own between the quest log's search bar and its list. The list starts lower to make room;
+-- own between the quest log's search bar and its list, and Hide All Objectives
+-- in one below. The list starts lower to make room;
 -- the search bar and the settings button hang from the list's top, so they are
 -- put back up by as much.
-local TRACK_ROW = 24
+local TRACK_ROW = 48
 local trackRow -- the frame holding the buttons
 local trackRowShown = false
 
@@ -506,6 +567,8 @@ local function UpdateTrackButtons(enteringCombat)
     local open, collapsed = addon.LogHeaders(_G)
     trackRow.zones:SetText(#open == 0 and #collapsed > 0 and "Expand All" or "Collapse All")
     trackRow.zones:SetEnabled(#open + #collapsed > 0)
+    trackRow.tracker:SetText(Option("hideTracker") and "Show All Objectives" or "Hide All Objectives")
+    trackRow.tracker:SetEnabled(not inCombat and type(_G.ObjectiveTrackerFrame) == "table")
 end
 
 -- Moves a frame's anchor to relativeTo up (or down), leaving one another addon has put elsewhere.
@@ -551,6 +614,12 @@ local function CreateTrackRow(scroll)
     -- game redraws the list and the map in its own code.
     trackRow.zones = TrackButton("Collapse All", 86, function() addon.ToggleLogHeaders(_G) end)
     trackRow.zones:SetPoint("LEFT", trackRow.zone, "RIGHT", 2, 0)
+    trackRow.tracker = TrackButton("Hide All Objectives", 302, function()
+        if InCombatLockdown() then return end
+        MapQuestViewerDB.hideTracker = not Option("hideTracker")
+        ApplyTracker()
+    end)
+    trackRow.tracker:SetPoint("TOPLEFT", trackRow, "BOTTOMLEFT", 0, -4)
     trackRow:RegisterEvent("PLAYER_REGEN_DISABLED")
     trackRow:RegisterEvent("PLAYER_REGEN_ENABLED")
     trackRow:RegisterEvent("ZONE_CHANGED_NEW_AREA")
@@ -604,6 +673,7 @@ loader:SetScript("OnEvent", function(self, _, name)
         MapQuestViewerDB.cardPosition = "CUSTOM"
     end
     addon.RegisterSettings(MapQuestViewerDB, MarkLogRow, PlaceCard)
+    WatchTracker()
     if not WorldMapFrame then return end
     -- Pins come from a pool as the map changes; hook each new one once.
     hooksecurefunc(WorldMapFrame, "AcquirePin", function(map, template)
@@ -665,5 +735,6 @@ SlashCmdList.MAPQUESTVIEWER = function(msg)
     MapQuestViewerDB.enabled = value
     if not value and card then card:Hide() end
     ShowTrackRow()
+    ApplyTracker() -- (its button goes with the others, so the list comes back)
     Print(value and "on: click a quest icon on the map to see its objectives and rewards." or "off.")
 end

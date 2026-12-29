@@ -26,6 +26,26 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-29: Hide All Objectives button
+
+- User asked for a button to hide the All Objectives list on the right of the
+  screen. It is a toggle on a line of its own under the other quest log buttons,
+  whose row is full, so the quest list starts another 24 lower. The choice is
+  saved for all characters (`hideTracker`); `/mqv off` brings the list back.
+- Blizzard shows the list again on every quest update, so it is hidden again each
+  time: faded at once, hidden a frame later. In combat, with a quest item button
+  in it, it can only be faded: one shown again mid-fight is unseen but may take
+  clicks until the fight ends.
+- Open risk: hiding and showing it from addon code runs Blizzard's layout for the
+  right side of the screen, which could cause "blocked action" errors later.
+  Questie, OpenXP and the user's HideQuestUI hide it the same way. The fake
+  client can't show it.
+- Local checks passed (luacheck, both Lua suites, TOC, on Ubuntu 24.04).
+- In-game acceptance pending: the button's look, hiding and showing, staying
+  hidden through quest progress, a fight, a zone change and a `/reload`, quest
+  items in combat, script errors, Edit Mode, and the controller interface.
+- No version change (TOC stays 0.5.0); based on `5de1491`.
+
 ## 2026-12-10: Carried forward (0.1.0 to 0.2.0)
 
 - In-game: the card, ready state, item rewards, and the close-map fix are

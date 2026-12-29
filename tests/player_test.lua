@@ -9,6 +9,7 @@ local HIGHLIGHT = "Highlight the quest in the quest log"
 local OPEN = "Open the quest in the quest log"
 local UNTRACK, TRACK_ZONE = "Untrack All", "Track Zone Quests"
 local COLLAPSE, EXPAND = "Collapse All", "Expand All"
+local HIDE_LIST, SHOW_LIST = "Hide All Objectives", "Show All Objectives"
 local ZONE, CITY, CAVE = 1429, 1453, 1500
 
 -- Ten quests in the log: 1 to 8 in the zone, 9 in the city, and 10 done here
@@ -524,7 +525,7 @@ Story("untracking every quest", function()
         assert(top + select(5, scroll.SettingsDropdown:GetPoint(1)) == settings, "The settings button moved")
     end
     game:OpenMap()
-    Layout(-53, -22, -4)
+    Layout(-77, -22, -4)
     Tracked("1,2,3,4,5,6,7,8,9", true)
     game:ClickIcon(2)
     game:ClickLogButton(UNTRACK)
@@ -540,14 +541,14 @@ Story("untracking every quest", function()
     game.collapsed["Elwynn Forest"] = true
     game:CloseMap()
     game:OpenMap()
-    Layout(-53, -22, -4) -- moved once, not on every opening
+    Layout(-77, -22, -4) -- moved once, not on every opening
     game:ClickLogButton(UNTRACK)
     Tracked("", false)
     game:Type("/mqv off")
     assert(not game:LogButton(UNTRACK), "Off: no button")
     Layout(-29, -22, -4)
     game:Type("/mqv on")
-    Layout(-53, -22, -4)
+    Layout(-77, -22, -4)
     Tracked("", false)
     -- The game keeps some new players from untracking quests.
     game.newPlayer = true
@@ -674,6 +675,71 @@ Story("collapsing and expanding the quest log", function()
     game:AssertHealthy()
 end)
 
+Story("hiding the All Objectives list", function()
+    local game = NewClient()
+    local tracker = game.env.ObjectiveTrackerFrame
+    local function Sees(want, label, enabled)
+        assert(game:SeesTracker() == want, "The list should be " .. (want and "showing" or "hidden"))
+        local button = assert(game:LogButton(label), "The button should say " .. label)
+        assert(not button.disabled == enabled, label .. " should be " .. (enabled and "on" or "grey"))
+    end
+    game:OpenMap()
+    Sees(true, HIDE_LIST, true)
+    game:ClickLogButton(HIDE_LIST)
+    Sees(false, SHOW_LIST, true)
+    assert(not tracker:IsShown(), "Hidden, not only faded: it takes no clicks")
+    assert(game:TrackedQuests() == "1,2,3,4,5,6,7,8,9", "The quests stay tracked")
+    game:Progress(1) -- the game shows the list again
+    Sees(false, SHOW_LIST, true)
+    assert(not tracker:IsShown())
+    -- In combat a list with quest items is only faded, until the fight is over.
+    game:EnterCombat()
+    Sees(false, SHOW_LIST, false)
+    game:Progress(1)
+    tracker:SetAlpha(1) -- the game does, as cutscenes end
+    Sees(false, SHOW_LIST, false)
+    game:ClickLogButton(SHOW_LIST)
+    Sees(false, SHOW_LIST, false)
+    game:LeaveCombat()
+    Sees(false, SHOW_LIST, true)
+    assert(not tracker:IsShown(), "Hidden once the fight is over")
+    -- Without quest items it can be hidden there and then.
+    game.trackerItems = false
+    game:EnterCombat()
+    game:Progress(1)
+    assert(not tracker:IsShown())
+    game:LeaveCombat()
+    game.trackerItems = true
+    game:AssertHealthy()
+    -- Kept after a /reload.
+    game = NewClient({ saved = game.env.MapQuestViewerDB })
+    assert(not game:SeesTracker(), "Hidden from the start")
+    game:OpenMap()
+    game:ClickLogButton(SHOW_LIST)
+    Sees(true, HIDE_LIST, true)
+    game:Progress(1)
+    Sees(true, HIDE_LIST, true)
+    -- With nothing tracked the game hides the list itself: it doesn't come back empty.
+    game:ClickLogButton(HIDE_LIST)
+    game:ClickLogButton(UNTRACK)
+    game:ClickLogButton(SHOW_LIST)
+    Sees(false, HIDE_LIST, true)
+    game:Track(3)
+    Sees(true, HIDE_LIST, true)
+    -- Off takes the button away, so the list comes back; after the fight, if in one.
+    game:ClickLogButton(HIDE_LIST)
+    game:Type("/mqv off")
+    assert(game:SeesTracker(), "Off: the list is back")
+    game:Type("/mqv on")
+    Sees(false, SHOW_LIST, true)
+    game:EnterCombat()
+    game:Type("/mqv off")
+    assert(not game:SeesTracker())
+    game:LeaveCombat()
+    assert(game:SeesTracker(), "Back after the fight")
+    game:AssertHealthy()
+end)
+
 -- A restless player: random actions, with what must always hold checked after
 -- each. A failure names the seed and the last steps, to replay it.
 local function Restless(seed)
@@ -725,12 +791,18 @@ local function Restless(seed)
                 assert(game:TrackedQuests() == (game.at == CITY and "9" or ALL_ICONS), "Tracks the zone's quests")
             end
         end,
+        function()
+            local label = game:LogButton(HIDE_LIST) and HIDE_LIST or SHOW_LIST
+            if game:LogButton(label) then Do("ClickLogButton", label) end
+        end,
         function() if game:CardText() then Do(game.mouseOver and "LeaveCard" or "HoverCard") end end,
     }
     local function Step()
         local pick = Random(2 * #others)
         if others[pick] then others[pick]() else ClickSomeIcon() end
         game:AssertHealthy()
+        assert(game:SeesTracker() == (not game.env.MapQuestViewerDB.hideTracker and game:TrackedQuests() ~= ""),
+            "The All Objectives list is wrongly showing or hidden")
         if not map:IsShown() then return end
         if not game:CardText() then Highlighted(game, nil) end
         if game:CardText() and game.mouseOver then

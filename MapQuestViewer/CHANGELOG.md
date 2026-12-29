@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New **Hide All Objectives** button under the other quest log buttons: hides
+  the All Objectives list on the right of the screen, and shows it again. Your
+  quests stay tracked, and the choice is remembered. Not in combat.
+
 ## 0.5.0 - 2026-12-27
 
 - New **Untrack All** button under the quest log's search bar: unchecks every
