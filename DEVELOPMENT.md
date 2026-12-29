@@ -26,6 +26,16 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-29: In-game check of the hide list and quest log button changes
+
+- In game: the user reports "everything works", on `90c57a0`. This covers the four
+  entries below. They were asked to check the labels, the tooltips, hiding and
+  showing the on-screen list through quest progress, a fight and a `/reload`, and
+  `/mqv buttons`.
+- Not separately reported: quest item buttons in combat, a zone change with the
+  list hidden, Edit Mode, and the controller interface.
+- No version change (TOC stays 0.5.0). Release preparation not requested yet.
+
 ## 2026-12-29: /mqv buttons
 
 - User asked for a command to hide the quest log buttons. `/mqv buttons` hides
