@@ -33,8 +33,10 @@ Earlier entries are in `docs/development-history.md`.
   no higher than the map's top and always beside at least 40 of it. `/mqv reset`
   clears it. Without room beside the map it still opens at the top, over the map.
 - Local checks passed (luacheck, both Lua suites, TOC, on Ubuntu 24.04).
-- In-game acceptance pending: dropping it at several heights, the quest log opening
-  and closing, reopening the map, a `/reload`, and a moved, resized or scaled map.
+- In game: the user reports it "looks good", on `627ef59`. They were asked to check
+  dropping it at several heights, the quest log opening and closing, reopening the
+  map, and a moved or resized map; none was separately reported. Not in that list:
+  a scaled map.
 - No version change (TOC stays 0.5.0); based on `0c07ebd`.
 
 ## 2026-12-29: In-game check of the hide list and quest log button changes
