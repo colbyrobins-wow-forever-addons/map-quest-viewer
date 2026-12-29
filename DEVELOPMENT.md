@@ -26,6 +26,14 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-29: Clearer text on the hide button
+
+- User asked for the button to say more clearly what it hides. It now reads
+  **Hide On-Screen Quest List** / **Show On-Screen Quest List** (was Hide / Show
+  All Objectives). Only the text changed; the entry below still applies.
+- Local checks passed (luacheck, both Lua suites, TOC, on Ubuntu 24.04).
+- In-game acceptance pending. No version change; based on `316efd4`.
+
 ## 2026-12-29: Hide All Objectives button
 
 - User asked for a button to hide the All Objectives list on the right of the

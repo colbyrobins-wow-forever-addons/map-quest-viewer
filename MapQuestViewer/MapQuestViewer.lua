@@ -551,7 +551,7 @@ local function WatchTracker()
 end
 
 -- The Untrack All, Track Zone Quests and Collapse All buttons, in a row of their
--- own between the quest log's search bar and its list, and Hide All Objectives
+-- own between the quest log's search bar and its list, and Hide On-Screen Quest List
 -- in one below. The list starts lower to make room;
 -- the search bar and the settings button hang from the list's top, so they are
 -- put back up by as much.
@@ -567,7 +567,7 @@ local function UpdateTrackButtons(enteringCombat)
     local open, collapsed = addon.LogHeaders(_G)
     trackRow.zones:SetText(#open == 0 and #collapsed > 0 and "Expand All" or "Collapse All")
     trackRow.zones:SetEnabled(#open + #collapsed > 0)
-    trackRow.tracker:SetText(Option("hideTracker") and "Show All Objectives" or "Hide All Objectives")
+    trackRow.tracker:SetText(Option("hideTracker") and "Show On-Screen Quest List" or "Hide On-Screen Quest List")
     trackRow.tracker:SetEnabled(not inCombat and type(_G.ObjectiveTrackerFrame) == "table")
 end
 
@@ -614,7 +614,7 @@ local function CreateTrackRow(scroll)
     -- game redraws the list and the map in its own code.
     trackRow.zones = TrackButton("Collapse All", 86, function() addon.ToggleLogHeaders(_G) end)
     trackRow.zones:SetPoint("LEFT", trackRow.zone, "RIGHT", 2, 0)
-    trackRow.tracker = TrackButton("Hide All Objectives", 302, function()
+    trackRow.tracker = TrackButton("Hide On-Screen Quest List", 302, function()
         if InCombatLockdown() then return end
         MapQuestViewerDB.hideTracker = not Option("hideTracker")
         ApplyTracker()

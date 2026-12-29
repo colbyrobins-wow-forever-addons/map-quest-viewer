@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- New **Hide All Objectives** button under the other quest log buttons: hides
+- New **Hide On-Screen Quest List** button under the other quest log buttons: hides
   the All Objectives list on the right of the screen, and shows it again. Your
   quests stay tracked, and the choice is remembered. Not in combat.
 

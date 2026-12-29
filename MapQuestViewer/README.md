@@ -25,9 +25,9 @@ quests. By default the quest log on the right stays as it is; see Settings.
   of 25. Quests you already track stay tracked. It is grey when there are none to add and in combat.
 - **Collapse All**, next to those, collapses every zone in the quest log. With
   all of them collapsed it becomes **Expand All**. It works in combat.
-- **Hide All Objectives**, under those, hides the game's All Objectives list on
-  the right of the screen and keeps it hidden; it then becomes **Show All
-  Objectives**. Quests stay tracked. It is grey in combat. Turning the addon off
+- **Hide On-Screen Quest List**, under those, hides the game's All Objectives list on
+  the right of the screen and keeps it hidden; it then becomes **Show On-Screen
+  Quest List**. Quests stay tracked. It is grey in combat. Turning the addon off
   with `/mqv off` brings the list back.
 
 ## Settings

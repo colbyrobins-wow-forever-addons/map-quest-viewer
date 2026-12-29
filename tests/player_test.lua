@@ -9,7 +9,7 @@ local HIGHLIGHT = "Highlight the quest in the quest log"
 local OPEN = "Open the quest in the quest log"
 local UNTRACK, TRACK_ZONE = "Untrack All", "Track Zone Quests"
 local COLLAPSE, EXPAND = "Collapse All", "Expand All"
-local HIDE_LIST, SHOW_LIST = "Hide All Objectives", "Show All Objectives"
+local HIDE_LIST, SHOW_LIST = "Hide On-Screen Quest List", "Show On-Screen Quest List"
 local ZONE, CITY, CAVE = 1429, 1453, 1500
 
 -- Ten quests in the log: 1 to 8 in the zone, 9 in the city, and 10 done here
