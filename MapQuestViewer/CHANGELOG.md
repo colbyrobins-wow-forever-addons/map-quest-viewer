@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 - 2026-12-29
 
 - The quest card now comes back when you reopen the map, together with its
   highlighted icon. Before, the icon stayed highlighted with no card.

@@ -26,6 +26,18 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-29: 0.6.1 release preparation
+
+- User said "that fixed it" on `2afea72`, then asked to merge to `main` and deploy.
+  Recorded as acceptance of the build and release and publication authorization. What
+  was not separately reported is in the entries below.
+- Patch release 0.6.1 (fixes): TOC version, `MapQuestViewer/CHANGELOG.md`, both
+  READMEs, `release/changelog-0.6.1.md` and `release/UPLOAD-GUIDE.md` updated.
+- Branch fix/untracked-quest-icon-click fast-forwarded into `main`. The /mqv demo
+  branch is not part of it.
+- Runtime Lua files are those of `2afea72`.
+- Local: `scripts/check.ps1` passed on the prepared files.
+
 ## 2026-12-29: The card comes back with the map
 
 - User tested the entry below: not fixed. After closing and reopening the map, the
