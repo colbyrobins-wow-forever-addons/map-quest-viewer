@@ -354,7 +354,7 @@ function FakeClient:BuildQuestApi()
         if client.superTracked == id then return end
         client.superTracked = id
         client:QueueEvent("SUPER_TRACKING_CHANGED")
-    end }
+    end, GetSuperTrackedQuestID = function() return client.superTracked end }
     env.GetQuestUiMapID = function(id) local q = client:Quest(id) return q and (q.turnInMap or q.map) or 0 end
     env.GetQuestLogQuestText = function(i) return "", "About " .. Entries()[i].quest.title end
     env.GetQuestLogRewardXP = function(id) local q = client:Quest(id) return q and q.xp or 0 end

@@ -11,6 +11,8 @@ quests. By default the quest log on the right stays as it is; see Settings.
 - With the card open, click another quest's name or icon in the quest log to
   switch the card to it.
 - Click the same map icon again, or the card's X, to close it.
+- Close the map with the card open, and the card comes back when you open the map
+  again, as long as you still follow that quest (its icon is highlighted).
 - Drag the card to move it; it remembers the spot. Drop it by the map's right
   edge to stick it beside the map, at any height. It stays to the right of the quest log
   as the log opens and closes. Without room there, such as in full screen, it

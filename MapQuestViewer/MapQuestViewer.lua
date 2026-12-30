@@ -330,7 +330,10 @@ local function Card()
     return card
 end
 
-local function ShowQuest(questID, button, modified)
+-- followed: the click was on a highlighted icon, so the game stopped following
+-- its quest. If that opens the card, follow it again: an open card's icon stays
+-- highlighted, and only the click that closes the card takes that away.
+local function ShowQuest(questID, button, modified, followed)
     local state = { enabled = Enabled(), button = button, modified = modified, questID = questID }
     if not addon.ShouldShowCard(state) then return end
     if not WorldMapFrame:IsShown() then return end
@@ -341,12 +344,26 @@ local function ShowQuest(questID, button, modified)
     else
         if not c:IsShown() then PlaceCard() end -- (the gamepad UI may have been turned on or off)
         c:ShowQuest(questID)
+        if followed and not addon.FollowedQuest(_G) then C_SuperTrack.SetSuperTrackedQuestID(questID) end
         ShowInQuestLog(questID)
     end
 end
 
+-- The card open when the map closed comes back with the map, a frame later: the
+-- map is still being laid out as it opens.
+local reopenQuest
+local function ReopenCard()
+    if not reopenQuest then return end
+    C_Timer.After(0, function()
+        if not (reopenQuest and WorldMapFrame:IsShown()) then return end
+        local questID = reopenQuest
+        reopenQuest = nil
+        if not (card and card:IsShown()) and addon.ShouldReopenCard(_G, questID) then ShowQuest(questID) end
+    end)
+end
+
 local clicked = {} -- quests clicked this frame: one press can reach more than one hook
-local function ClickQuest(questID, button)
+local function ClickQuest(questID, button, followed)
     if clicked[questID] then return end
     clicked[questID] = true
     local modified = IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown()
@@ -356,7 +373,7 @@ local function ClickQuest(questID, button)
     C_Timer.After(0, function()
         C_Timer.After(0, function()
             clicked[questID] = nil
-            ShowQuest(questID, button, modified)
+            ShowQuest(questID, button, modified, followed)
         end)
     end)
 end
@@ -365,15 +382,15 @@ end
 -- that isn't tracked, that tracks it, which redraws every icon at once: the pin
 -- is hidden, so its OnClick never comes, and may be another quest's by now. So
 -- go by the mouse here too, with the quest the pin had when it was pressed.
-local pressedPin, pressedQuest
+local pressedPin, pressedQuest, pressedFollowed
 local function OnPinMouseDown(pin)
-    pressedPin, pressedQuest = pin, addon.QuestIDFromPin(pin)
+    pressedPin, pressedQuest, pressedFollowed = pin, addon.QuestIDFromPin(pin), pin.selected == true
 end
 
 local function OnPinMouseUp(pin, button, upInside)
     local questID = pressedPin == pin and pressedQuest
     pressedPin, pressedQuest = nil, nil
-    if questID and upInside then ClickQuest(questID, button) end
+    if questID and upInside then ClickQuest(questID, button, pressedFollowed) end
 end
 
 -- OpenMap's stitched map draws its own quest icons, whose clicks never reach
@@ -438,14 +455,15 @@ local function GamepadQuestID(map)
     -- there, unseen, and still hovered by the cursor: leave those alone.
     if not map.GetHoveredPin or OpenMapPadView() then return nil end
     local ok, pin = pcall(map.GetHoveredPin, map)
-    if ok and pin and hookedPins[pin] then return addon.QuestIDFromPin(pin) end
+    -- (its highlight only changes later, with the event for it)
+    if ok and pin and hookedPins[pin] then return addon.QuestIDFromPin(pin), pin.selected == true end
     return nil
 end
 
 local function OnGamepadPress(map)
     if not map:IsShown() then return end
-    local questID = GamepadQuestID(map)
-    if questID then ClickQuest(questID, "LeftButton") end
+    local questID, followed = GamepadQuestID(map)
+    if questID then ClickQuest(questID, "LeftButton", followed) end
 end
 
 local gamepadHooked = false
@@ -761,9 +779,11 @@ loader:SetScript("OnEvent", function(self, _, name)
     WorldMapFrame:HookScript("OnShow", ShowTrackRow)
     HookQuestIcons()
     WorldMapFrame:HookScript("OnShow", HookQuestIcons)
-    -- Closing the map clears the card, so reopening it starts with no quest picked.
+    WorldMapFrame:HookScript("OnShow", ReopenCard)
+    -- Closing the map clears the card, noting its quest for when it opens again.
     WorldMapFrame:HookScript("OnHide", function()
         if card then
+            if card:IsShown() then reopenQuest = card.questID end
             card:Hide()
             card.questID = nil
             Unlight()

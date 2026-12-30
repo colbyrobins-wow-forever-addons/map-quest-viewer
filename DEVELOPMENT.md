@@ -26,6 +26,26 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-29: The card comes back with the map
+
+- User tested the entry below: not fixed. After closing and reopening the map, the
+  quest's icon was still highlighted with no card, and clicking it removed the
+  highlight and opened the card. The untracked-quest cause below is a separate one.
+- Cause: closing the map cleared the card (2026-12-06, at the user's request) but
+  left the game following the quest, so the two were out of step from then on.
+- The user chose that the card comes back on reopening, replacing the 2026-12-06
+  behavior. It does while the quest is still followed and in the log, whichever map
+  is showing. A card closed with its X stays closed.
+- A click on a highlighted icon that opens the card now follows the quest again
+  (`C_SuperTrack.SetSuperTrackedQuestID`): Blizzard's own click had just stopped it.
+- Local: `scripts/check.ps1` passed, with two new stories; two older stories that
+  expected no card on reopening were changed.
+- In-game: pending. Click an icon, close and reopen the map: card and highlight are
+  both there, and one click clears both. Close the card with its X, reopen the map,
+  click the highlighted icon: the card opens and the highlight stays. Watch for
+  blocked-action errors when opening the map in combat afterwards.
+- Branch fix/untracked-quest-icon-click; no version change.
+
 ## 2026-12-29: Quest icons that needed two clicks
 
 - User reported that after clicking a quest icon, closing the map and reopening it,

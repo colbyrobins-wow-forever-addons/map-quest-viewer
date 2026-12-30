@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The quest card now comes back when you reopen the map, together with its
+  highlighted icon. Before, the icon stayed highlighted with no card.
+- Clicking a highlighted icon that has no card open now opens its card and keeps it
+  highlighted, instead of opening the card while you stop following the quest.
 - Fixed quest icons on the map sometimes needing two clicks to open the quest card:
   the first click on a quest you weren't tracking only tracked it.
 - Fixed the quest card switching to the wrong quest when you clicked the icon of an

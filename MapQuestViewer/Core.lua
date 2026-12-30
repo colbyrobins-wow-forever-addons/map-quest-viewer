@@ -126,6 +126,18 @@ function addon.InQuestLog(env, questID)
     return ValidQuestID(Clean(env, Call(log.GetLogIndexForQuestID, questID))) ~= nil
 end
 
+-- The quest the game is following (its icon is highlighted), or nil.
+function addon.FollowedQuest(env)
+    local api = type(env.C_SuperTrack) == "table" and env.C_SuperTrack or {}
+    return ValidQuestID(Clean(env, Call(api.GetSuperTrackedQuestID)))
+end
+
+-- Whether the card open when the map closed comes back as it opens again: while
+-- its quest's icon is still the highlighted one, and it is still in the log.
+function addon.ShouldReopenCard(env, questID)
+    return ValidQuestID(questID) ~= nil and addon.FollowedQuest(env) == questID and addon.InQuestLog(env, questID)
+end
+
 -- The quests being tracked (checked in the quest log), collapsed zones' included.
 function addon.TrackedQuests(env)
     local log = type(env.C_QuestLog) == "table" and env.C_QuestLog or {}
