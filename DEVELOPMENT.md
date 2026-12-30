@@ -26,6 +26,32 @@ or publish only after in-game acceptance and an explicit request.
 
 Earlier entries are in `docs/development-history.md`.
 
+## 2026-12-29: Quest icons that needed two clicks
+
+- User reported that after clicking a quest icon, closing the map and reopening it,
+  an icon has to be clicked twice to show the card.
+- Cause, read from the `forever` branch of Gethe/wow-ui-source (1.60.1.71619):
+  Blizzard's map handles a pin's click in `OnMouseUp`. For a quest that isn't
+  tracked it calls `AddQuestWatch`, whose `QUEST_WATCH_LIST_CHANGED` is
+  synchronous, so every pin is released and set up again before `OnMouseUp` ends.
+  The pressed pin was hidden, so the `OnClick` the addon hooked never came. By then
+  the quest was tracked, so the second click worked. That the user's second icon
+  was an untracked quest is inferred, not confirmed: closing the map is not itself
+  part of the cause found.
+- The addon now goes by the pin's `OnMouseDown` and `OnMouseUp`, with the quest it
+  had when pressed. Quest log buttons had the same cause with another effect, the
+  card switching to the wrong quest; their quest is now noted in `PreClick`.
+- Not changed: a controller's A on an untracked quest's icon on Blizzard's map
+  looks likely to have the same problem (the hovered pin is gone once
+  `NavigateToGamepadCursor` returns).
+- Local: `scripts/check.ps1` passed (luacheck, both Lua suites, TOC check). The fake
+  client now tracks a quest as its icon is clicked, and hides pins mid-click. With
+  that, two of the three new stories and three older ones failed before the fix.
+- In-game: pending. `/reload`, untrack a quest, click its icon once: the card opens.
+  Repeat after closing and reopening the map, on a tracked quest, and on an
+  untracked quest's icon in the quest log with the card open.
+- Base commit e16e150, on branch fix/untracked-quest-icon-click; no version change.
+
 ## 2026-12-10: Carried forward (0.1.0 to 0.2.0)
 
 - In-game: the card, ready state, item rewards, and the close-map fix are

@@ -203,7 +203,6 @@ local function Frame(kind, name)
     function f:RegisterEvent(e) self.events[e] = true end
     function f:UnregisterEvent(e) self.events[e] = nil end
     function f:SetScript(n, fn) self.scripts[n] = fn end
-    function f:HasScript(n) return n == "OnClick" or n == "OnMouseUp" end
     function f:HookScript(n, fn)
         local prev = self.hooks[n]
         self.hooks[n] = prev and function(...) prev(...) fn(...) end or fn
@@ -343,10 +342,14 @@ MapQuestViewerDB.enabled = nil
 
 local pin = WorldMapFrame:AcquirePin("QuestPinTemplate", 100)
 local other = WorldMapFrame:AcquirePin("SomeOtherPinTemplate", 5)
-assert(pin.hooks.OnClick, "New quest pins get hooked")
-assert(not other.hooks.OnClick, "Other pins are left alone")
+assert(pin.hooks.OnMouseDown and pin.hooks.OnMouseUp, "New quest pins get hooked")
+assert(not other.hooks.OnMouseDown and not other.hooks.OnMouseUp, "Other pins are left alone")
+local function ClickPin(p, button)
+    p.hooks.OnMouseDown(p, button)
+    p.hooks.OnMouseUp(p, button, true)
+end
 
-pin.hooks.OnClick(pin, "LeftButton")
+ClickPin(pin, "LeftButton")
 assert(MapQuestViewerCard == nil, "Waits for Blizzard's own click handling")
 RunTimers()
 local card = MapQuestViewerCard
@@ -368,29 +371,29 @@ end
 assert(card.items[1].itemID == 501, "Item rows carry the item for their tooltip")
 
 local pin2 = WorldMapFrame:AcquirePin("QuestPinTemplate", 999)
-pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
+ClickPin(pin2, "LeftButton"); RunTimers()
 assert(card.shown and card.questID == 999, "Clicking another quest switches the card")
 shown = CardTexts()
 assert(shown:find("Not in your quest log.", 1, true) and not shown:find("Rewards", 1, true),
     "Old lines are cleared when switching\n" .. shown)
 for _, b in ipairs(card.items) do assert(not b.shown, "Old reward rows are hidden") end
 
-pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
+ClickPin(pin2, "LeftButton"); RunTimers()
 assert(not card.shown and not card.events.QUEST_LOG_UPDATE, "Clicking the shown quest again closes it")
 
 -- Closing the map clears the card; reopening starts with nothing picked.
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown and card.questID == 100)
 WorldMapFrame.hooks.OnHide(WorldMapFrame)
 assert(not card.shown and rawget(card, "questID") == nil, "Closing the map clears the card")
 assert(not card.events.QUEST_LOG_UPDATE, "A cleared card stops following the quest log")
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown and card.questID == 100, "The same quest opens again after the map is reopened")
 card:Hide()
 
-shift = true; pin.hooks.OnClick(pin, "LeftButton"); RunTimers(); shift = false
+shift = true; ClickPin(pin, "LeftButton"); RunTimers(); shift = false
 assert(not card.shown, "Shift-click is left to Blizzard")
-pin.hooks.OnClick(pin, "RightButton"); RunTimers()
+ClickPin(pin, "RightButton"); RunTimers()
 assert(not card.shown, "Right-click is left to Blizzard")
 
 card.scripts.OnDragStop(card)
@@ -398,11 +401,11 @@ assert(MapQuestViewerDB.position.x == 15 and MapQuestViewerDB.position.point == 
 SlashCmdList.MAPQUESTVIEWER("reset")
 assert(MapQuestViewerDB.position == nil and card.points[1][2] == WorldMapFrame.ScrollContainer)
 
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown)
 SlashCmdList.MAPQUESTVIEWER("off")
 assert(MapQuestViewerDB.enabled == false and printed:find("off") and not card.shown, "Off hides the card")
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(not card.shown, "Disabled by /mqv off")
 SlashCmdList.MAPQUESTVIEWER("")
 assert(MapQuestViewerDB.enabled == false and printed:find("off. Commands"), "Bare /mqv only reports")
@@ -507,7 +510,7 @@ hovered = other
 PressA()
 assert(not card.shown, "A on Blizzard's other pins does nothing")
 hovered = pin
-pin.hooks.OnClick(pin, "LeftButton"); PressA()
+ClickPin(pin, "LeftButton"); PressA()
 assert(card.shown and card.questID == 100, "A press that also clicks the pin opens the card once")
 card:Hide()
 WorldMapFrame.shown = false
@@ -548,7 +551,7 @@ end
 LogRow(42, 990)
 local row100 = LogRow(100, 1000 - 450)
 WorldMapFrame.hooks.OnShow(WorldMapFrame)
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown and QuestScrollFrame.offset == 0 and Mark() == nil, "By default a click only opens the card")
 checkboxes.highlightInLog:SetValue(true)
 assert(Mark() == row100, "Turning highlighting on shows it for the open card")
@@ -556,36 +559,36 @@ checkboxes.highlightInLog:SetValue(false)
 assert(Mark() == nil, "Turning it off clears it")
 card:Hide()
 checkboxes.highlightInLog:SetValue(true)
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown and card.questID == 100)
 assert(QuestScrollFrame.offset == 350, "The quest's row is scrolled into view: " .. QuestScrollFrame.offset)
 assert(Mark() == row100, "The quest's row is outlined")
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(not card.shown and Mark() == nil, "Closing the card clears the outline")
 
 -- The list redraws (rows reused): the outline follows the quest.
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 row100.questID, logRows[1].questID = 42, 100
 QuestLogQuests_Update()
 assert(logUpdates == 1, "Blizzard's list update still runs")
 assert(Mark() == logRows[1], "The outline moves to the quest's new row")
 QuestScrollFrame.offset = 0
 card:Hide()
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(QuestScrollFrame.offset == 0, "A row already in view is not scrolled to")
 card:Hide()
 
 -- A quest not in the list (or under a collapsed header), or a hidden list.
-pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
+ClickPin(pin2, "LeftButton"); RunTimers()
 assert(card.shown and card.questID == 999 and Mark() == nil, "No row, no outline; the card still shows")
 card:Hide()
 for _, r in ipairs(logRows) do r.shown = false end
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown and Mark() == nil and QuestScrollFrame.offset == 0, "A hidden list is left alone")
 card:Hide()
 for _, r in ipairs(logRows) do r.shown = true end
 QuestScrollFrame.GetVerticalScrollRange = function() error("broken") end
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown and Mark() == logRows[1], "A scroll frame that fails still gets the outline")
 card:Hide()
 QuestScrollFrame.GetVerticalScrollRange = function() return 600 end
@@ -611,12 +614,12 @@ QuestMapFrame_ShowQuestDetails = function(questID)
 end
 QuestScrollFrame.offset = 0
 row100.questID, logRows[1].questID = 100, 42
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 0 and Mark() == row100, "Highlighting alone never opens the details")
 card:Hide()
 QuestScrollFrame.offset = 0
 checkboxes.openInLog:SetValue(true)
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown and card.questID == 100, "The card still shows")
 assert(#detailsOpened == 1 and detailsOpened[1] == 100, "The quest's details open")
 assert(QuestScrollFrame.offset == 0 and Mark() == nil, "No scroll or outline behind the details page")
@@ -625,7 +628,7 @@ assert(wentBack == 1 and not QuestMapFrame.DetailsFrame.shown, "Closing the card
 
 -- Details already up for the quest (the player's own) are not reopened, nor closed.
 QuestMapFrame.DetailsFrame.questID, QuestMapFrame.DetailsFrame.shown = 100, true
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 1, "Details already showing the quest are not opened again")
 card:Hide()
 assert(wentBack == 1, "Details the player opened stay open")
@@ -633,18 +636,18 @@ QuestMapFrame.DetailsFrame.shown = false
 for _, r in ipairs(logRows) do r.shown = true end
 
 -- Closing the map goes back too; a player who went back already is left be.
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 2)
 WorldMapFrame.hooks.OnHide(WorldMapFrame)
 assert(wentBack == 2, "Closing the map goes back to the list")
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 3)
 QuestMapFrame_ReturnFromQuestDetails()
 card:Hide()
 assert(wentBack == 3, "Not sent back a second time")
 
 -- Closing the card in combat goes back once combat ends.
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 4)
 combat = true
 card:Hide()
@@ -659,47 +662,47 @@ assert(wentBack == 4 and not regenFrame.events.PLAYER_REGEN_ENABLED, "Goes back 
 -- A quest whose details would move the map (a turn-in elsewhere) is scrolled to instead.
 questMaps[100] = 1453
 QuestScrollFrame.offset = 0
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 4, "Details that would move the map are not opened")
 assert(QuestScrollFrame.offset == 350 and Mark() == row100, "Its row is scrolled to and outlined instead")
 card:Hide()
 questMaps[100] = 1429
 QuestScrollFrame.offset = 0
-pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
+ClickPin(pin2, "LeftButton"); RunTimers()
 assert(#detailsOpened == 4 and card.questID == 999, "Quests not in the log don't open details")
 card:Hide()
 
 -- In combat, with the gamepad UI, or with the quest log closed: the list is scrolled instead.
 combat = true
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 4, "Never opened in combat")
 assert(QuestScrollFrame.offset == 350 and Mark() == row100, "In combat the row is scrolled to and outlined")
 card:Hide()
 combat, QuestScrollFrame.offset = false, 0
 InputUtil = { IsGamepadUIEnabled = function() return true end }
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 4 and Mark() == row100, "Never opened with the gamepad UI")
 card:Hide()
 InputUtil = nil
 QuestMapFrame.shown = false
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 4, "Not opened into a closed quest log")
 card:Hide()
 QuestMapFrame.shown = true
 QuestMapFrame_ShowQuestDetails = function() error("broken") end
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown and Mark() == row100, "A failing opener falls back to the outline")
 card:Hide()
 
 -- Opening without highlighting: no scroll or outline when it can't open.
 checkboxes.highlightInLog:SetValue(false)
 QuestScrollFrame.offset, combat = 0, true
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown and Mark() == nil and QuestScrollFrame.offset == 0, "No highlight unless it is turned on")
 card:Hide()
 combat = false
 QuestMapFrame_ShowQuestDetails = function(questID) detailsOpened[#detailsOpened + 1] = questID end
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(#detailsOpened == 5, "Opening works with highlighting off")
 card:Hide()
 
@@ -735,7 +738,7 @@ QuestMapFrame_ReturnFromQuestDetails = function()
     details.questID, details.shown = nil, false
     provider:RefreshAllData()
 end
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 assert(card.shown and details.shown and #icons == 3, "The other quest icons stay on the map")
 assert(details.questID == 100, "The details page keeps its quest")
 assert(draws == 2, "Drawn again once, though the map opened twice")
@@ -749,12 +752,12 @@ assert(#icons == 1 and details.questID == 100, "Not redrawn in combat")
 combat = false
 
 -- A quest whose details can't open: the last quest's details close.
-pin2.hooks.OnClick(pin2, "LeftButton"); RunTimers()
+ClickPin(pin2, "LeftButton"); RunTimers()
 assert(card.questID == 999 and not details.shown and #icons == 3, "The last quest's details don't stay up")
 card:Hide()
 
 -- An error while drawing still gives the page its quest back.
-pin.hooks.OnClick(pin, "LeftButton"); RunTimers()
+ClickPin(pin, "LeftButton"); RunTimers()
 local getIDs = ipairs
 ipairs = function(...)
     if details.questID == nil then error("broken") end

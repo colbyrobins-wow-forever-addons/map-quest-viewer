@@ -361,9 +361,19 @@ local function ClickQuest(questID, button)
     end)
 end
 
-local function OnPinClick(pin, button)
-    local questID = addon.QuestIDFromPin(pin)
-    if questID then ClickQuest(questID, button) end
+-- Blizzard's map handles a click on its pin in the pin's OnMouseUp. For a quest
+-- that isn't tracked, that tracks it, which redraws every icon at once: the pin
+-- is hidden, so its OnClick never comes, and may be another quest's by now. So
+-- go by the mouse here too, with the quest the pin had when it was pressed.
+local pressedPin, pressedQuest
+local function OnPinMouseDown(pin)
+    pressedPin, pressedQuest = pin, addon.QuestIDFromPin(pin)
+end
+
+local function OnPinMouseUp(pin, button, upInside)
+    local questID = pressedPin == pin and pressedQuest
+    pressedPin, pressedQuest = nil, nil
+    if questID and upInside then ClickQuest(questID, button) end
 end
 
 -- OpenMap's stitched map draws its own quest icons, whose clicks never reach
@@ -450,20 +460,24 @@ local function HookPins(map)
     for pin in map:EnumeratePinsByTemplate(PIN_TEMPLATE) do
         if not hookedPins[pin] then
             hookedPins[pin] = true
-            -- Quest pins are buttons on this client; a plain frame still has OnMouseUp.
-            local script = pin:HasScript("OnClick") and "OnClick" or "OnMouseUp"
-            pin:HookScript(script, OnPinClick)
+            pin:HookScript("OnMouseDown", OnPinMouseDown)
+            pin:HookScript("OnMouseUp", OnPinMouseUp)
         end
     end
 end
 
 -- Clicking a quest's name or icon in the quest log beside the map: an open card
 -- switches to that quest. It never opens or closes a card, and leaves the log
--- as the player's click put it (a name opens the quest's details page).
-local function OnLogClick(frame, button)
+-- as the player's click put it (a name opens the quest's details page). The
+-- quest is noted before the game's own handling, which can redraw the list and
+-- give the button another quest (clicking the icon of one that isn't tracked).
+local clickedLogQuest
+local function BeforeLogClick(frame) clickedLogQuest = addon.QuestIDFromPin(frame) end
+
+local function OnLogClick(_, button)
     if not (card and card:IsShown() and WorldMapFrame:IsShown()) then return end
     local modified = IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown()
-    local questID = addon.QuestIDFromPin(frame)
+    local questID = clickedLogQuest
     local state = { enabled = Enabled(), button = button, modified = modified, questID = questID }
     if not addon.ShouldShowCard(state) or card.questID == questID then return end
     card:ShowQuest(questID)
@@ -481,6 +495,7 @@ local function HookLogButtons()
         for button in pool:EnumerateActive() do
             if not hookedLogButtons[button] then
                 hookedLogButtons[button] = true
+                button:HookScript("PreClick", BeforeLogClick)
                 button:HookScript("OnClick", OnLogClick)
             end
         end

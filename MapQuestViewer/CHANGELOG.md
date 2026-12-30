@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed quest icons on the map sometimes needing two clicks to open the quest card:
+  the first click on a quest you weren't tracking only tracked it.
+- Fixed the quest card switching to the wrong quest when you clicked the icon of an
+  untracked quest in the quest log.
+
 ## 0.6.0 - 2026-12-29
 
 - New **Hide List** button beside the other quest log buttons: hides the All

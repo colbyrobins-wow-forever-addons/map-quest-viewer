@@ -75,6 +75,7 @@ function FakeClient:BuildWidgets()
     local function SetShown(frame, shown)
         local was = frame:IsVisible()
         frame.shown = shown
+        if not shown then frame.pressed = nil end -- (a button hidden mid-click gets no OnClick)
         if was ~= frame:IsVisible() then Cascade(frame, shown and "OnShow" or "OnHide") end
     end
 
@@ -99,7 +100,6 @@ function FakeClient:BuildWidgets()
         self.parent = parent
         table.insert(parent.children, self)
     end
-    function Methods:HasScript(name) return name ~= "OnClick" or self.kind == "Button" end
     function Methods:SetScript(name, fn)
         self.scripts[name] = fn and { { fn = fn, insecure = client.insecure } } or nil
     end
@@ -570,10 +570,13 @@ function FakeClient:BuildWorldMap()
 end
 
 -- Blizzard's own handling of a click on its quest icon (POIButtonMixin:OnClick):
--- follow the quest, or stop following it if it already was.
+-- follow the quest, or stop following it if it already was. Following one that
+-- isn't tracked tracks it first, which redraws the icons before this returns.
 function FakeClient:ClickBlizzardPin(pin, button)
     if button ~= "LeftButton" or self.modifiers.shift then return end
-    self.env.C_SuperTrack.SetSuperTrackedQuestID(not pin.selected and pin.questID or nil)
+    local questID = not pin.selected and pin.questID or nil
+    if questID and self:Quest(questID).untracked then self.env.C_QuestLog.AddQuestWatch(questID) end
+    self.env.C_SuperTrack.SetSuperTrackedQuestID(questID)
 end
 
 -- The "All Objectives" list (Blizzard_ObjectiveTrackerContainer.lua): on every
@@ -762,12 +765,18 @@ function FakeClient:OpenMap() self.env.WorldMapFrame:Show() self:NextFrames() en
 function FakeClient:CloseMap() self.env.WorldMapFrame:Hide() self:NextFrames() end
 function FakeClient:ViewMap(id) self:SetMap(id) self:NextFrames() end
 
-function FakeClient:ClickIcon(questID, button)
+-- The map handles the click itself in the icon's OnMouseUp (OnPinMouseUp in
+-- Blizzard_MapCanvas.lua); the button's own OnClick comes after that.
+function FakeClient:ClickIcon(questID, button, releasedOutside)
     button = button or "LeftButton"
     local pin = self:Icon(questID)
     Mouse(self, pin, button)
-    self:ClickBlizzardPin(pin, button)
-    self:Fire(pin, "OnClick", button)
+    pin.pressed = true
+    self:Fire(pin, "OnMouseDown", button)
+    if not releasedOutside then self:ClickBlizzardPin(pin, button) end
+    self:Fire(pin, "OnMouseUp", button, not releasedOutside)
+    if pin.pressed and not releasedOutside then self:Fire(pin, "OnClick", button) end
+    pin.pressed = nil
     self:NextFrames()
 end
 
@@ -817,13 +826,16 @@ function FakeClient:LogRow(questID)
 end
 
 function FakeClient:ClickLogRow(questID, button)
-    self:Fire(self:LogRow(questID), "OnClick", button or "LeftButton")
+    local row = self:LogRow(questID)
+    self:Fire(row, "PreClick", button or "LeftButton")
+    self:Fire(row, "OnClick", button or "LeftButton")
     self:NextFrames()
 end
 
 function FakeClient:ClickLogIcon(questID, button)
     for icon in self.env.QuestScrollFrame.Contents.buttonPool:EnumerateActive() do
         if icon:GetQuestID() == questID and icon:IsVisible() then
+            self:Fire(icon, "PreClick", button or "LeftButton")
             self:Fire(icon, "OnClick", button or "LeftButton")
             self:NextFrames()
             return
