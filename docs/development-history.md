@@ -3,6 +3,69 @@
 Log entries from published releases, moved here unchanged from
 `DEVELOPMENT.md` when each release is published. Newest first.
 
+## 2026-12-29: 0.6.1 release preparation
+
+- User said "that fixed it" on `2afea72`, then asked to merge to `main` and deploy.
+  Recorded as acceptance of the build and release and publication authorization. What
+  was not separately reported is in the entries below.
+- Patch release 0.6.1 (fixes): TOC version, `MapQuestViewer/CHANGELOG.md`, both
+  READMEs, `release/changelog-0.6.1.md` and `release/UPLOAD-GUIDE.md` updated.
+- Branch fix/untracked-quest-icon-click fast-forwarded into `main`. The /mqv demo
+  branch is not part of it.
+- Runtime Lua files are those of `2afea72`.
+- Local: `scripts/check.ps1` passed on the prepared files.
+- Published 2026-12-29: `main` and tag `v0.6.1` pushed on request. Workflow
+  run 52689671715 passed (check, release) and uploaded
+  `MapQuestViewer-v0.6.1-forever.zip` to CurseForge project 1856733 as
+  1.60.1, type Release. The GitHub Release ZIP holds only `MapQuestViewer/`,
+  and its 7 files match the tag.
+
+## 2026-12-29: The card comes back with the map
+
+- User tested the entry below: not fixed. After closing and reopening the map, the
+  quest's icon was still highlighted with no card, and clicking it removed the
+  highlight and opened the card. The untracked-quest cause below is a separate one.
+- Cause: closing the map cleared the card (2026-12-06, at the user's request) but
+  left the game following the quest, so the two were out of step from then on.
+- The user chose that the card comes back on reopening, replacing the 2026-12-06
+  behavior. It does while the quest is still followed and in the log, whichever map
+  is showing. A card closed with its X stays closed.
+- A click on a highlighted icon that opens the card now follows the quest again
+  (`C_SuperTrack.SetSuperTrackedQuestID`): Blizzard's own click had just stopped it.
+- Local: `scripts/check.ps1` passed, with two new stories; two older stories that
+  expected no card on reopening were changed.
+- In-game: the user reported "that fixed it" for the card and highlight on reopening
+  the map (build 2afea72). Not separately reported: clicking a highlighted icon after
+  closing its card with the X, and blocked-action errors when opening the map in
+  combat afterwards.
+- Branch fix/untracked-quest-icon-click; no version change.
+
+## 2026-12-29: Quest icons that needed two clicks
+
+- User reported that after clicking a quest icon, closing the map and reopening it,
+  an icon has to be clicked twice to show the card.
+- Cause, read from the `forever` branch of Gethe/wow-ui-source (1.60.1.71619):
+  Blizzard's map handles a pin's click in `OnMouseUp`. For a quest that isn't
+  tracked it calls `AddQuestWatch`, whose `QUEST_WATCH_LIST_CHANGED` is
+  synchronous, so every pin is released and set up again before `OnMouseUp` ends.
+  The pressed pin was hidden, so the `OnClick` the addon hooked never came. By then
+  the quest was tracked, so the second click worked. That the user's second icon
+  was an untracked quest is inferred, not confirmed: closing the map is not itself
+  part of the cause found.
+- The addon now goes by the pin's `OnMouseDown` and `OnMouseUp`, with the quest it
+  had when pressed. Quest log buttons had the same cause with another effect, the
+  card switching to the wrong quest; their quest is now noted in `PreClick`.
+- Not changed: a controller's A on an untracked quest's icon on Blizzard's map
+  looks likely to have the same problem (the hovered pin is gone once
+  `NavigateToGamepadCursor` returns).
+- Local: `scripts/check.ps1` passed (luacheck, both Lua suites, TOC check). The fake
+  client now tracks a quest as its icon is clicked, and hides pins mid-click. With
+  that, two of the three new stories and three older ones failed before the fix.
+- In-game: pending. `/reload`, untrack a quest, click its icon once: the card opens.
+  Repeat after closing and reopening the map, on a tracked quest, and on an
+  untracked quest's icon in the quest log with the card open.
+- Base commit e16e150, on branch fix/untracked-quest-icon-click; no version change.
+
 ## 2026-12-29: 0.6.0 release preparation
 
 - User said "deploy it" after reporting "everything works" on `90c57a0` and
