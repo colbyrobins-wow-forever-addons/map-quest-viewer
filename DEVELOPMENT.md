@@ -40,10 +40,10 @@ Earlier entries are in `docs/development-history.md`.
   (`C_SuperTrack.SetSuperTrackedQuestID`): Blizzard's own click had just stopped it.
 - Local: `scripts/check.ps1` passed, with two new stories; two older stories that
   expected no card on reopening were changed.
-- In-game: pending. Click an icon, close and reopen the map: card and highlight are
-  both there, and one click clears both. Close the card with its X, reopen the map,
-  click the highlighted icon: the card opens and the highlight stays. Watch for
-  blocked-action errors when opening the map in combat afterwards.
+- In-game: the user reported "that fixed it" for the card and highlight on reopening
+  the map (build 2afea72). Not separately reported: clicking a highlighted icon after
+  closing its card with the X, and blocked-action errors when opening the map in
+  combat afterwards.
 - Branch fix/untracked-quest-icon-click; no version change.
 
 ## 2026-12-29: Quest icons that needed two clicks
